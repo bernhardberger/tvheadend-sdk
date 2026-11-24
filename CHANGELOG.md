@@ -7,16 +7,21 @@ Unreleased; development target.
 ### Added
 
 - `EpgEvent.isRepeat: Boolean?` reports Tvheadend's repeat flag for a
-  broadcast. It is `true` when the server flags the broadcast as a repeat and
-  `null` when it sends no flag. Servers older than HTSP 45 never send it, so
-  `null` means unknown, not a first showing; `isNew` being `null` or `false`
-  does not mean a repeat either. The persistent metadata cache keeps the flag;
-  guides cached by an earlier version read it as `null` until they are
-  refreshed. `EpgEvent.create` takes a matching `isRepeat` parameter as its
-  last argument. **BREAKING (binary):** the `EpgEvent.create` signatures
-  change, so compiled callers must recompile; Kotlin source that calls them is
-  unchanged. `isRepeat` is the last `EpgEvent` property, so destructuring
-  positions stay the same.
+  broadcast: `true` when the server flags the broadcast as a repeat, `false`
+  when it does not and the connection is known to have negotiated HTSP 45 or
+  later, and `null` when that is unknown. A flag the server sends is always
+  kept. From HTSP 45 Tvheadend sends the flag whenever it is set, so its
+  absence there matches the clear flag that the server's "New or unknown" and
+  "Repeats only" automatic-recording filters test. `null` covers, for
+  example, connections that negotiated an older version, guides cached by an
+  earlier SDK version until they are refreshed, and events built with
+  `EpgEvent.create` without the flag. `false` does not mean a first showing,
+  and `isNew` being `null` or `false` does not mean a repeat. The persistent
+  metadata cache keeps all three values. `EpgEvent.create` takes a matching
+  `isRepeat` parameter as its last argument. **BREAKING (binary):** the
+  `EpgEvent.create` signatures change, so compiled callers must recompile;
+  Kotlin source that calls them is unchanged. `isRepeat` is the last
+  `EpgEvent` property, so destructuring positions stay the same.
 
 ### Changed
 

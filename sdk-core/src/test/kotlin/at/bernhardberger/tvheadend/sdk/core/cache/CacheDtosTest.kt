@@ -156,7 +156,9 @@ internal class CacheDtosTest {
             queriedTo = stop,
         )
         // A URL replaces the selector, so the single cached image field restores the event.
-        val remoteImageEvent = EpgEvent.create(id = EventId(3L), start = start, stop = stop, image = ArtworkId(9))
+        val remoteImageEvent = EpgEvent.create(
+            id = EventId(3L), start = start, stop = stop, image = ArtworkId(9), isRepeat = false,
+        )
             .withRemoteImage(RemoteArtworkUrl.parse("https://images.invalid/programme.jpg?size=2"))
         val snapshot = EpgSnapshot.create(
             events = listOf(populatedEvent, minimalEvent, remoteImageEvent),
@@ -172,7 +174,11 @@ internal class CacheDtosTest {
         )
 
         assertEquals(snapshot, restored)
-        assertEquals(true, restored.events.single { it.id == EventId(1L) }.isRepeat)
+        // True, false and unknown stay distinct across the cache.
+        assertEquals(
+            mapOf(EventId(1L) to true, EventId(2L) to null, EventId(3L) to false),
+            restored.events.associate { it.id to it.isRepeat },
+        )
         assertTrue(restored.coverages[1].isEmpty)
     }
 

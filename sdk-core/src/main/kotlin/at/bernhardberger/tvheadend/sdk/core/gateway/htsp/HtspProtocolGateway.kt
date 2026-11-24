@@ -287,6 +287,10 @@ internal class HtspProtocolGateway internal constructor(
             retiredGenerations[source] == GatewayConnectionFailure.METADATA_OVERFLOW
         }
         val generation = generationFor(source)
+        // The batch's own generation decides what an absent repeat flag means. A batch drained
+        // after its connection left Connected maps an absent flag to null (unknown), never false.
+        val repeatFlagComplete = (connection.connectionState.value as? HtspConnectionState.Connected)
+            ?.connection?.takeIf { it.generation === source }.sendsCompleteRepeatFlag()
         var mapped = ArrayList<MetadataEvent>(batch.size)
         for (event in batch) when (event) {
             is HtspTransportEvent.ServerMessage -> {
@@ -298,7 +302,7 @@ internal class HtspProtocolGateway internal constructor(
                             ?.let { initialEpgThrough.takeUnless { initialEpgIncomplete } }
                     }
                 } else null
-                event.message.toGatewayMetadata(generation, epgThrough)?.let { mapped.add(it) }
+                event.message.toGatewayMetadata(generation, repeatFlagComplete, epgThrough)?.let { mapped.add(it) }
                 if (event.message === HtspInitialSyncCompletedMessage && mapped.isNotEmpty()) {
                     emit(mapped)
                     mapped = ArrayList(batch.size)
@@ -585,37 +589,43 @@ internal class HtspProtocolGateway internal constructor(
         generation: GatewayGeneration,
         channelId: ChannelId,
         maxTime: Instant,
-    ): GatewayResult<List<GatewayEpgQueryEvent>> = connection.getEvents(
-        channelId = channelId.value,
-        maxTimeEpochSeconds = maxTime.epochSeconds,
-        expectedGeneration = htspGenerationFor(generation),
-    ).toGatewayResult { response ->
-        Collections.unmodifiableList(
-            response.events.mapTo(ArrayList(), HtspEvent::toGatewayEpgQueryEvent),
-        )
+    ): GatewayResult<List<GatewayEpgQueryEvent>> {
+        val repeatFlagComplete = commitIfLive(generation) { currentLive.sendsCompleteRepeatFlag() } ?: false
+        return connection.getEvents(
+            channelId = channelId.value,
+            maxTimeEpochSeconds = maxTime.epochSeconds,
+            expectedGeneration = htspGenerationFor(generation),
+        ).toGatewayResult { response ->
+            Collections.unmodifiableList(
+                response.events.mapTo(ArrayList()) { it.toGatewayEpgQueryEvent(repeatFlagComplete) },
+            )
+        }
     }
 
     override suspend fun searchEpg(
         generation: GatewayGeneration,
         request: EpgSearchRequest,
-    ): GatewayResult<List<GatewayEpgQueryEvent>> = connection.epgQuery(
-        query = request.query,
-        channelId = request.channelId?.value,
-        tagId = request.tagId?.value,
-        contentType = request.contentType,
-        language = request.language,
-        fullText = request.fullText,
-        mergeText = request.mergeText,
-        full = true,
-        minDurationSeconds = request.minimumDuration?.inWholeSeconds,
-        maxDurationSeconds = request.maximumDuration?.inWholeSeconds,
-        expectedGeneration = htspGenerationFor(generation),
-    ).toCheckedGatewayResult { response ->
-        val events = (response as? EpgQueryResponse.Events)?.events
-            ?: return@toCheckedGatewayResult null
-        Collections.unmodifiableList(
-            events.mapTo(ArrayList(), HtspEvent::toGatewayEpgQueryEvent),
-        )
+    ): GatewayResult<List<GatewayEpgQueryEvent>> {
+        val repeatFlagComplete = commitIfLive(generation) { currentLive.sendsCompleteRepeatFlag() } ?: false
+        return connection.epgQuery(
+            query = request.query,
+            channelId = request.channelId?.value,
+            tagId = request.tagId?.value,
+            contentType = request.contentType,
+            language = request.language,
+            fullText = request.fullText,
+            mergeText = request.mergeText,
+            full = true,
+            minDurationSeconds = request.minimumDuration?.inWholeSeconds,
+            maxDurationSeconds = request.maximumDuration?.inWholeSeconds,
+            expectedGeneration = htspGenerationFor(generation),
+        ).toCheckedGatewayResult { response ->
+            val events = (response as? EpgQueryResponse.Events)?.events
+                ?: return@toCheckedGatewayResult null
+            Collections.unmodifiableList(
+                events.mapTo(ArrayList()) { it.toGatewayEpgQueryEvent(repeatFlagComplete) },
+            )
+        }
     }
 
     override suspend fun getStreamProfiles(
@@ -1529,6 +1539,7 @@ private inline fun <T, R> HtspResult<T>.toSubscriptionResult(
 
 private fun HtspMetadataMessage.toGatewayMetadata(
     generation: GatewayGeneration,
+    repeatFlagComplete: Boolean,
     epgThrough: Instant? = null,
 ): MetadataEvent? = when (this) {
     is HtspChannelAddMessage -> MetadataEvent.ChannelAdded(
@@ -1560,8 +1571,8 @@ private fun HtspMetadataMessage.toGatewayMetadata(
         tagId = TagId(tagId),
     )
     HtspInitialSyncCompletedMessage -> MetadataEvent.InitialSyncCompleted(generation, epgThrough)
-    is HtspEventAddMessage -> MetadataEvent.EventAdded(generation, event.toGatewayEpgEvent())
-    is HtspEventUpdateMessage -> MetadataEvent.EventUpdated(generation, event.toGatewayEpgEvent())
+    is HtspEventAddMessage -> MetadataEvent.EventAdded(generation, event.toGatewayEpgEvent(repeatFlagComplete))
+    is HtspEventUpdateMessage -> MetadataEvent.EventUpdated(generation, event.toGatewayEpgEvent(repeatFlagComplete))
     is HtspEventDeleteMessage -> MetadataEvent.EventDeleted(generation, EventId(eventId))
     is HtspDvrEntryAddMessage -> MetadataEvent.DvrEntryAdded(generation, entry.toGatewayDvrEntry())
     is HtspDvrEntryUpdateMessage -> MetadataEvent.DvrEntryUpdated(
@@ -1591,7 +1602,17 @@ private fun HtspMetadataMessage.toGatewayMetadata(
     else -> null
 }
 
-private fun HtspEvent.toGatewayEpgEvent(): GatewayEpgEvent = GatewayEpgEvent(
+/**
+ * From HTSP 45 Tvheadend sends `isRepeat` whenever an event's repeat flag is set and omits it
+ * otherwise, so on such a connection absence means the server did not flag the broadcast. Below
+ * 45 absence means the server cannot say.
+ */
+private const val COMPLETE_REPEAT_FLAG_PROTOCOL_VERSION: Long = 45
+
+private fun HtspLiveConnection?.sendsCompleteRepeatFlag(): Boolean =
+    this != null && protocolVersion >= COMPLETE_REPEAT_FLAG_PROTOCOL_VERSION
+
+private fun HtspEvent.toGatewayEpgEvent(repeatFlagComplete: Boolean): GatewayEpgEvent = GatewayEpgEvent(
     id = EventId(eventId),
     channelId = channelId?.let(::ChannelId),
     start = Instant.fromEpochSeconds(startEpochSeconds),
@@ -1615,7 +1636,7 @@ private fun HtspEvent.toGatewayEpgEvent(): GatewayEpgEvent = GatewayEpgEvent(
     copyrightYear = copyrightYear,
     firstAired = firstAiredEpochSeconds?.let { Instant.fromEpochSeconds(it) },
     isNew = isNew,
-    isRepeat = isRepeat,
+    isRepeat = isRepeat ?: false.takeIf { repeatFlagComplete },
     seasonNumber = seasonNumber,
     seasonCount = seasonCount,
     episodeNumber = episodeNumber,
@@ -1628,8 +1649,8 @@ private fun HtspEvent.toGatewayEpgEvent(): GatewayEpgEvent = GatewayEpgEvent(
     nextEventId = nextEventId?.let(::EventId),
 )
 
-private fun HtspEvent.toGatewayEpgQueryEvent(): GatewayEpgQueryEvent =
-    toGatewayEpgEvent().toGatewayEpgQueryEvent()
+private fun HtspEvent.toGatewayEpgQueryEvent(repeatFlagComplete: Boolean): GatewayEpgQueryEvent =
+    toGatewayEpgEvent(repeatFlagComplete).toGatewayEpgQueryEvent()
 
 private fun GatewayEpgEvent.toGatewayEpgQueryEvent(): GatewayEpgQueryEvent = GatewayEpgQueryEvent(
     id = id,

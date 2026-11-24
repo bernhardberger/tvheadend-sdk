@@ -134,9 +134,13 @@ public data class EpgEvent private constructor(
      */
     public val remoteImage: RemoteArtworkUrl? = null,
     /**
-     * Whether the server flags this broadcast as a repeat. Tvheadend sends the flag only when it
-     * is set, from HTSP 45; older servers never send it. Null therefore means unknown, not a
-     * first showing, and [isNew] being null or false does not make a broadcast a repeat.
+     * Whether the server flags this broadcast as a repeat: true when it does, false when it does
+     * not and the connection is known to have negotiated HTSP 45 or later, and null when that is
+     * unknown, for example on a connection that negotiated an older version or for a guide cached
+     * by an earlier SDK version. A flag the server sends is always kept. False only means the
+     * server's own repeat flag is clear, which is what its automatic recordings test, not that
+     * the broadcast is a first showing; [isNew] being null or false does not make a broadcast a
+     * repeat either.
      */
     public val isRepeat: Boolean? = null,
 ) {

@@ -1520,8 +1520,13 @@ internal class HtspProtocolGatewayTest {
         assertEquals(emptyList<EpgCredit>(), (events[4] as MetadataEvent.EventUpdated).event.credits)
     }
 
-    @Test
-    fun `metadata maps complete event adds and nullable updates without losing wall clock semantics`() = runTest {
+    @ParameterizedTest
+    @CsvSource("44,true,", "45,true,false", "45,false,")
+    fun `metadata maps complete event adds and nullable updates without losing wall clock semantics`(
+        protocolVersion: Int,
+        liveIsBatchSource: Boolean,
+        absentRepeat: Boolean?,
+    ) = runTest {
         val generation = HtspConnectionGeneration()
         val add = HtspEventAddMessage(
             event = HtspEvent(
@@ -1584,6 +1589,14 @@ internal class HtspProtocolGatewayTest {
             nextEventId = 30,
         ))
         val fake = FakeHtspConnection().apply {
+            connectionStateValue.value = HtspConnectionState.Connected(
+                host = "private host",
+                port = 9_982,
+                connection = liveConnection(
+                    if (liveIsBatchSource) generation else HtspConnectionGeneration(),
+                    protocolVersion,
+                ),
+            )
             eventsFlow = flowOf(
                 HtspTransportEvent.ServerMessage(add, generation, 1),
                 HtspTransportEvent.ServerMessage(update, generation, 2),
@@ -1610,7 +1623,8 @@ internal class HtspProtocolGatewayTest {
         assertEquals(listOf("category"), added.categories)
         assertEquals(listOf("keyword"), added.keywords)
         assertEquals(false, added.isNew)
-        assertEquals(null, added.isRepeat)
+        // An absent flag is false only when the batch's own connection negotiated HTSP 45.
+        assertEquals(absentRepeat, added.isRepeat)
         assertEquals(Instant.fromEpochSeconds(0), added.firstAired)
         assertEquals(13L, added.dvrEntryId?.value)
         assertEquals(14L, added.nextEventId?.value)
@@ -2029,11 +2043,16 @@ internal class HtspProtocolGatewayTest {
         )
     }
 
-    @Test
-    fun `EPG query maps exact generation horizon results and redacted events`() = runTest {
+    @ParameterizedTest
+    @CsvSource("43,true,true", "43,,", "45,,false")
+    fun `EPG query maps exact generation horizon results and redacted events`(
+        protocolVersion: Int,
+        wireRepeat: Boolean?,
+        expectedRepeat: Boolean?,
+    ) = runTest {
         val sourceGeneration = HtspConnectionGeneration()
         val fake = FakeHtspConnection().apply {
-            liveConnectionValue.value = liveConnection(sourceGeneration)
+            liveConnectionValue.value = liveConnection(sourceGeneration, protocolVersion)
             connectOutcome = HtspConnectOutcome.Connected(requireNotNull(liveConnectionValue.value))
             executeResult = HtspResult.Ok(
                 GetEventsResponse(
@@ -2072,7 +2091,7 @@ internal class HtspProtocolGatewayTest {
                             image = "private-image",
                             dvrId = 13,
                             nextEventId = 14,
-                            isRepeat = true,
+                            isRepeat = wireRepeat,
                         ),
                     ),
                 ),
@@ -2096,7 +2115,7 @@ internal class HtspProtocolGatewayTest {
         assertEquals(Instant.fromEpochSeconds(-3), event.start)
         assertEquals(Instant.fromEpochSeconds(2_147_483_648), event.stop)
         assertEquals(false, event.isNew)
-        assertEquals(true, event.isRepeat)
+        assertEquals(expectedRepeat, event.isRepeat)
         assertEquals(emptyList<String>(), event.keywords)
         assertEquals(listOf(EpgCredit("Guest", EpgCreditRole.GUEST)), event.credits)
         assertEquals(13L, event.dvrEntryId?.value)
@@ -2134,7 +2153,7 @@ internal class HtspProtocolGatewayTest {
     fun `EPG search maps every filter requests full events and preserves failures`() = runTest {
         val sourceGeneration = HtspConnectionGeneration()
         val fake = FakeHtspConnection().apply {
-            liveConnectionValue.value = liveConnection(sourceGeneration)
+            liveConnectionValue.value = liveConnection(sourceGeneration, protocolVersion = 45)
             connectOutcome = HtspConnectOutcome.Connected(requireNotNull(liveConnectionValue.value))
             executeResult = HtspResult.Ok(
                 EpgQueryResponse.Events(
@@ -2207,6 +2226,7 @@ internal class HtspProtocolGatewayTest {
         assertEquals(14L, request.minDurationSeconds)
         assertEquals(15L, request.maxDurationSeconds)
         assertEquals(7L, result.value.single().id.value)
+        assertEquals(false, result.value.single().isRepeat)
         assertFalse(result.value.toString().contains("Private"))
         assertThrows(UnsupportedOperationException::class.java) {
             (result.value as MutableList<*>).clear()
