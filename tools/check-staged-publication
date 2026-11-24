@@ -121,7 +121,7 @@ def pom_dependencies(module: str, version: str) -> set[tuple[str, str, str, str]
             ("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm", "1.11.0", "compile"),
             (GROUP, "sdk-playback", version, "compile"),
             ("org.jetbrains.kotlin", "kotlin-stdlib", "2.4.21", "compile"),
-            (GROUP, "htsp", "1.0.0-rc.2", "runtime"),
+            (GROUP, "htsp", "1.0.0-rc.3-isrepeat-SNAPSHOT", "runtime"),
             ("org.jetbrains.kotlinx", "kotlinx-serialization-json-jvm", "1.11.0", "runtime"),
             ("org.jetbrains.kotlinx", "kotlinx-serialization-protobuf-jvm", "1.11.0", "runtime"),
         },
@@ -501,7 +501,7 @@ def self_test() -> list[str]:
         ("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm", "1.11.0", "compile"),
         (GROUP, "sdk-playback", "0.8.0", "compile"),
         ("org.jetbrains.kotlin", "kotlin-stdlib", "2.4.21", "compile"),
-        (GROUP, "htsp", "1.0.0-rc.2", "runtime"),
+        (GROUP, "htsp", "1.0.0-rc.3-isrepeat-SNAPSHOT", "runtime"),
         ("org.jetbrains.kotlinx", "kotlinx-serialization-json-jvm", "1.11.0", "runtime"),
         ("org.jetbrains.kotlinx", "kotlinx-serialization-protobuf-jvm", "1.11.0", "runtime"),
     ]

@@ -149,16 +149,20 @@ internal class EpgReducerTest {
     }
 
     @Test
-    fun `query credits replace previous metadata including absence like keywords`() {
+    fun `query credits and repeat flag replace previous metadata including absence like keywords`() {
         val reducer = EpgReducer()
         addChannel(reducer, 1)
         val credits = listOf(EpgCredit("Guest", EpgCreditRole.GUEST))
         for (value in listOf(credits, null, emptyList())) {
             val query = requireNotNull(reducer.beginQuery(ChannelId(1)))
             reducer.acceptSuccessfulQuery(query, instant(30), listOf(
-                GatewayEpgQueryEvent(EventId(1), ChannelId(1), instant(10), instant(20), credits = value),
+                GatewayEpgQueryEvent(
+                    EventId(1), ChannelId(1), instant(10), instant(20), credits = value,
+                    isRepeat = value?.let { true },
+                ),
             ))
             assertEquals(value, reducer.snapshot().events.single().credits)
+            assertEquals(value?.let { true }, reducer.snapshot().events.single().isRepeat)
         }
     }
 
@@ -386,9 +390,11 @@ internal class EpgReducerTest {
                     ageRating = 12,
                     episodeId = EpgEpisodeId(30),
                     seriesLinkId = EpgSeriesLinkId(31),
+                    isRepeat = true,
                 ),
             ),
         )
+        assertEquals(true, reducer.snapshot().events.single().isRepeat)
         reducer.accept(
             MetadataEvent.EventUpdated(
                 generation,
@@ -397,6 +403,7 @@ internal class EpgReducerTest {
         )
 
         var event = reducer.snapshot().events.single()
+        assertEquals(null, event.isRepeat)
         assertEquals("new", event.title)
         assertEquals(emptyList<String>(), event.categories)
         assertEquals(null, event.keywords)
@@ -1304,6 +1311,7 @@ internal class EpgReducerTest {
         episodeId: EpgEpisodeId? = null,
         seriesLinkId: EpgSeriesLinkId? = null,
         image: String? = null,
+        isRepeat: Boolean? = null,
     ): GatewayEpgEvent = GatewayEpgEvent(
         id = EventId(id),
         channelId = channelId?.let(::ChannelId),
@@ -1315,6 +1323,7 @@ internal class EpgReducerTest {
         ageRating = ageRating,
         episodeId = episodeId,
         seriesLinkId = seriesLinkId,
+        isRepeat = isRepeat,
         image = image,
     )
 

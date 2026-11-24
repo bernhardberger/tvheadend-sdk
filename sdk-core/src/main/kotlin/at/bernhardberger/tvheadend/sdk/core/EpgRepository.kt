@@ -133,6 +133,12 @@ public data class EpgEvent private constructor(
      * images. Set it on application fakes with [withRemoteImage].
      */
     public val remoteImage: RemoteArtworkUrl? = null,
+    /**
+     * Whether the server flags this broadcast as a repeat. Tvheadend sends the flag only when it
+     * is set, from HTSP 45; older servers never send it. Null therefore means unknown, not a
+     * first showing, and [isNew] being null or false does not make a broadcast a repeat.
+     */
+    public val isRepeat: Boolean? = null,
 ) {
     // Events are immutable and shared by successive snapshots. Preserve the data-class hash,
     // but compute it only once rather than rehashing every field on each guide publication.
@@ -160,7 +166,8 @@ public data class EpgEvent private constructor(
         result = 31 * result + dvrEntryId.hashCode()
         result = 31 * result + nextEventId.hashCode()
         result = 31 * result + credits.hashCode()
-        31 * result + remoteImage.hashCode()
+        result = 31 * result + remoteImage.hashCode()
+        31 * result + isRepeat.hashCode()
     }
 
     override fun hashCode(): Int = contentHash
@@ -199,11 +206,13 @@ public data class EpgEvent private constructor(
             image: ArtworkId? = null,
             dvrEntryId: DvrEntryId? = null,
             nextEventId: EventId? = null,
+            isRepeat: Boolean? = null,
         ): EpgEvent = create(
             id, channelId, start, stop, title, subtitle, summary, description, genre,
             categories, keywords, seriesLinkUri, episodeUri, contentGenre, rating,
             copyrightYear, firstAired, isNew, episode, image, dvrEntryId, nextEventId,
             credits = null,
+            isRepeat = isRepeat,
         )
 
         /** Creates an event with explicitly supplied credits, defensively copying collections. */
@@ -232,6 +241,7 @@ public data class EpgEvent private constructor(
             dvrEntryId: DvrEntryId? = null,
             nextEventId: EventId? = null,
             credits: List<EpgCredit>?,
+            isRepeat: Boolean? = null,
         ): EpgEvent {
             require(stop >= start) { "EpgEvent stop must not precede start" }
             copyrightYear?.let { requireEpgU32("EpgEvent copyrightYear", it) }
@@ -254,6 +264,7 @@ public data class EpgEvent private constructor(
                 copyrightYear = copyrightYear,
                 firstAired = firstAired,
                 isNew = isNew,
+                isRepeat = isRepeat,
                 episode = episode,
                 image = image,
                 dvrEntryId = dvrEntryId,

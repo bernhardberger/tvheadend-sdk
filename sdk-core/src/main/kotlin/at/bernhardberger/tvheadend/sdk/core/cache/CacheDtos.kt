@@ -131,6 +131,7 @@ internal data class EpgEventDto(
     @ProtoNumber(21) val dvrEntryId: Long? = null,
     @ProtoNumber(22) val nextEventId: Long? = null,
     @ProtoNumber(23) val credits: EpgCreditsDto? = null,
+    @ProtoNumber(24) val isRepeat: Boolean? = null,
 ) {
     override fun toString(): String = "EpgEventDto(<redacted>)"
 }
@@ -326,6 +327,7 @@ internal fun EpgEvent.toDto(): EpgEventDto = EpgEventDto(
     copyrightYear = copyrightYear,
     firstAired = firstAired?.toEpochMilliseconds(),
     isNew = isNew,
+    isRepeat = isRepeat,
     episode = episode?.toDto(),
     image = image?.let { "imagecache/${it.value}" } ?: remoteImage?.url,
     dvrEntryId = dvrEntryId?.value,
@@ -352,6 +354,7 @@ internal fun EpgEventDto.toModel(): EpgEvent = EpgEvent.create(
     copyrightYear = copyrightYear,
     firstAired = firstAired?.let(Instant::fromEpochMilliseconds),
     isNew = isNew,
+    isRepeat = isRepeat,
     episode = episode?.toModel(),
     image = ArtworkId.parse(image),
     dvrEntryId = dvrEntryId?.let(::DvrEntryId),

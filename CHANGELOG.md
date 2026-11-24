@@ -1,5 +1,30 @@
 # Changelog
 
+## [Unreleased]
+
+Unreleased; development target.
+
+### Added
+
+- `EpgEvent.isRepeat: Boolean?` reports Tvheadend's repeat flag for a
+  broadcast. It is `true` when the server flags the broadcast as a repeat and
+  `null` when it sends no flag. Servers older than HTSP 45 never send it, so
+  `null` means unknown, not a first showing; `isNew` being `null` or `false`
+  does not mean a repeat either. The persistent metadata cache keeps the flag;
+  guides cached by an earlier version read it as `null` until they are
+  refreshed. `EpgEvent.create` takes a matching `isRepeat` parameter as its
+  last argument. **BREAKING (binary):** the `EpgEvent.create` signatures
+  change, so compiled callers must recompile; Kotlin source that calls them is
+  unchanged. `isRepeat` is the last `EpgEvent` property, so destructuring
+  positions stay the same.
+
+### Changed
+
+- Move the protocol dependency to the staged HTSP candidate
+  `1.0.0-rc.3-isrepeat-SNAPSHOT`, which decodes the event repeat flag and
+  requests HTSP 45 by default. The released HTSP version replaces it before
+  this SDK version is published.
+
 ## [0.40.2]
 
 Released 2026-11-22.

@@ -996,7 +996,7 @@ internal class HtspProtocolGatewayTest {
         assertEquals(List(5) { 0xffff_ffffL }, listOf(
             facts.apiVersion, facts.limitAll, facts.limitDvr, facts.limitStreaming, facts.uiLevel,
         ))
-        assertEquals(44, fake.lastConnectOptions?.requestedProtocolVersion)
+        assertEquals(45, fake.lastConnectOptions?.requestedProtocolVersion)
         assertEquals(10_000L, fake.lastConnectOptions?.connectTimeoutMs)
     }
 
@@ -1573,6 +1573,7 @@ internal class HtspProtocolGatewayTest {
             copyrightYear = 0,
             firstAiredEpochSeconds = -20,
             isNew = true,
+            isRepeat = true,
             seasonNumber = 21,
             seasonCount = 22,
             episodeNumber = 23,
@@ -1609,6 +1610,7 @@ internal class HtspProtocolGatewayTest {
         assertEquals(listOf("category"), added.categories)
         assertEquals(listOf("keyword"), added.keywords)
         assertEquals(false, added.isNew)
+        assertEquals(null, added.isRepeat)
         assertEquals(Instant.fromEpochSeconds(0), added.firstAired)
         assertEquals(13L, added.dvrEntryId?.value)
         assertEquals(14L, added.nextEventId?.value)
@@ -1622,6 +1624,7 @@ internal class HtspProtocolGatewayTest {
         assertEquals(emptyList<String>(), updated.categories)
         assertEquals(emptyList<String>(), updated.keywords)
         assertEquals(true, updated.isNew)
+        assertEquals(true, updated.isRepeat)
         assertEquals(Instant.fromEpochSeconds(-20), updated.firstAired)
         assertEquals(null, updated.episodeId)
         assertEquals(null, updated.seriesLinkId)
@@ -2069,6 +2072,7 @@ internal class HtspProtocolGatewayTest {
                             image = "private-image",
                             dvrId = 13,
                             nextEventId = 14,
+                            isRepeat = true,
                         ),
                     ),
                 ),
@@ -2092,6 +2096,7 @@ internal class HtspProtocolGatewayTest {
         assertEquals(Instant.fromEpochSeconds(-3), event.start)
         assertEquals(Instant.fromEpochSeconds(2_147_483_648), event.stop)
         assertEquals(false, event.isNew)
+        assertEquals(true, event.isRepeat)
         assertEquals(emptyList<String>(), event.keywords)
         assertEquals(listOf(EpgCredit("Guest", EpgCreditRole.GUEST)), event.credits)
         assertEquals(13L, event.dvrEntryId?.value)

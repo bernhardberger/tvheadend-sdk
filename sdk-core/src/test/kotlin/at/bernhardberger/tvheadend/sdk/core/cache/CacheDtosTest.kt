@@ -138,6 +138,7 @@ internal class CacheDtosTest {
             image = ArtworkId(7),
             dvrEntryId = DvrEntryId(9L),
             nextEventId = EventId(2L),
+            isRepeat = true,
         )
         val minimalEvent = EpgEvent.create(
             id = EventId(2L),
@@ -171,6 +172,7 @@ internal class CacheDtosTest {
         )
 
         assertEquals(snapshot, restored)
+        assertEquals(true, restored.events.single { it.id == EventId(1L) }.isRepeat)
         assertTrue(restored.coverages[1].isEmpty)
     }
 
