@@ -996,7 +996,7 @@ internal class HtspProtocolGatewayTest {
         assertEquals(List(5) { 0xffff_ffffL }, listOf(
             facts.apiVersion, facts.limitAll, facts.limitDvr, facts.limitStreaming, facts.uiLevel,
         ))
-        assertEquals(45, fake.lastConnectOptions?.requestedProtocolVersion)
+        assertEquals(46, fake.lastConnectOptions?.requestedProtocolVersion)
         assertEquals(10_000L, fake.lastConnectOptions?.connectTimeoutMs)
     }
 

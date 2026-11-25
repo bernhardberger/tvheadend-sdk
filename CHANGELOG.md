@@ -26,9 +26,12 @@ Unreleased; development target.
 ### Changed
 
 - Move the protocol dependency to the staged HTSP candidate
-  `1.0.0-rc.3-isrepeat-SNAPSHOT`, which decodes the event repeat flag and
-  requests HTSP 45 by default. The released HTSP version replaces it before
-  this SDK version is published.
+  `1.0.0-rc.3-v46-SNAPSHOT`, which decodes the event repeat flag and the
+  HTSP 46 typed programme artwork and requests HTSP 46 by default. The
+  released HTSP version replaces it before this SDK version is published.
+- The SDK now requests HTSP 46, so it negotiates HTSP 46 with servers that
+  support it. On those servers a recording's fan-art is the backdrop image
+  when the recording has no fan-art of its own.
 
 ## [0.40.2]
 
