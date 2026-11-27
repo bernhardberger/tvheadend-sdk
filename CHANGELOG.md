@@ -33,6 +33,13 @@ Unreleased; development target.
   source is part of the configuration an existing owner is compared with.
   **BREAKING:** both overloads with policies require the time source as their
   last argument. Android applications pass `TvheadendElapsedTimeSource`.
+- Experimental `TvheadendPlaybackCoordinator.setRecordingTarget(binding,
+  position)` starts a recording at a media position the application chooses
+  instead of the server's saved position, for example where an overlapping
+  earlier recording stopped. Zero plays from the beginning. A completed
+  recording that ends at or before the position plays from the beginning. A
+  growing recording keeps the admission gates and the three-second edge
+  clamp of resumed growing playback.
 
 ### Changed
 

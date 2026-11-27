@@ -584,7 +584,7 @@ public class TvheadendPlaybackCoordinator internal constructor(
     public val playerCleanupPending: StateFlow<Boolean> = player.playerCleanupPending
 
     /**
-     * The explicit recovery position still owed by the installed recording, or null.
+     * The explicit recovery or start position still owed by the installed recording, or null.
      *
      * Read this under the application's target-command fence when capturing a lost recording,
      * falling back to its measured position. Server-bookmark resumes are not exposed here.
@@ -849,8 +849,58 @@ public class TvheadendPlaybackCoordinator internal constructor(
     }
 
     /**
+     * Replaces the current target with one exact observation-bound recording that starts at
+     * [position], measured from the start of the recording's media in the same time base as
+     * [Player.getCurrentPosition]. The server's saved position is ignored. The caller chooses
+     * the position; the SDK does not map broadcast times to media positions.
+     *
+     * Zero plays from the beginning, as [RecordingPlaybackStart.START_OVER] does. A positive
+     * position starts at 0:00 and seeks once. A completed recording seeks as soon as its media
+     * duration is known and its timeline is seekable, exactly even near the end; if its media
+     * ends at or before [position], the seek is dropped and playback continues from the
+     * beginning. A completed recording accepts the position with unknown or unsupported server
+     * progress capability, but then reports no progress.
+     *
+     * Growing playback keeps the admission gates of [setRecordingTarget]. It seeks once its
+     * timeline is seekable and the probed extent exceeds three seconds, to the lesser of
+     * [position] and the extent minus three seconds, so a later point starts close to the live
+     * edge. If that does not happen within 20 seconds, the seek is abandoned and playback simply
+     * continues.
+     *
+     * Until the seek is issued, [pendingRecordingRecoveryPosition] holds the position. While the
+     * progress hold lasts (at most 60 seconds for a completed recording), progress and closing
+     * reports do not write an earlier position. Viewer seek, departure, replacement, stop and
+     * shutdown cancel the pending seek. [PlaybackTargetResult.STARTED] means installed, not that
+     * the seek landed. Caller cancellation propagates; once Player work is claimed it may already
+     * have installed.
+     *
+     * To restore a position captured from the same recording, use [recoverRecordingTarget].
+     *
+     * @param position the media offset to start at; sub-millisecond parts are truncated
+     * @throws IllegalArgumentException if [position] is infinite or negative
+     */
+    @ExperimentalTvheadendApi
+    public suspend fun setRecordingTarget(
+        binding: PlaybackBinding.Recording,
+        position: Duration,
+    ): PlaybackTargetResult = setRecordingTarget(BoundCoordinatorRecordingTarget(binding), position)
+
+    internal suspend fun setRecordingTarget(
+        target: CoordinatorRecordingTarget,
+        position: Duration,
+    ): PlaybackTargetResult {
+        require(position.isFinite() && !position.isNegative()) {
+            "Recording start position must be a finite non-negative duration"
+        }
+        return setRecordingTarget(
+            target, RecordingPlaybackStart.START_OVER, RecordingRecoveryRequest(position.inWholeMilliseconds.milliseconds),
+        )
+    }
+
+    /**
      * Replaces the target using a one-shot local position for this exact freshly bound recording.
-     * The caller owns recording identity, lost-position capture and retry/play intent.
+     * The caller owns recording identity, lost-position capture and retry/play intent. To start a
+     * different recording at a chosen position, use the `setRecordingTarget` overload that takes one.
      *
      * [position] must be finite, non-negative and whole milliseconds. Zero uses [fallbackStart].
      * Positive positions resume exactly, including near the end. A position at or beyond the

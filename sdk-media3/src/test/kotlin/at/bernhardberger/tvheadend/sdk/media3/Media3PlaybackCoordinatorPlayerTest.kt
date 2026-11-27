@@ -3890,8 +3890,9 @@ internal class Media3PlaybackCoordinatorPlayerTest {
         player.abandon()
     }
 
-    @Test
-    fun `coordinator recovery ignores orderly completion threshold and server bookmark`() = runTest {
+    @ParameterizedTest
+    @ValueSource(strings = ["recover", "start at", "start at zero"])
+    fun `explicit coordinator positions ignore orderly completion threshold and server bookmark`(entry: String) = runTest {
         val access = FakeCoordinatorPlaybackAccess(looperInitiallyCurrent = true)
         val events = PlaybackPlayerEventAccumulator()
         val player = Media3PlaybackCoordinatorPlayer(access, events, admitRecording = ::admitRecordingTarget)
@@ -3900,10 +3901,27 @@ internal class Media3PlaybackCoordinatorPlayerTest {
         val owner = coordinator.launchIn(this)
         val target = TestCoordinatorRecordingTarget(admissionState = completedCoordinatorAdmission(30.seconds))
         try {
-            coordinator.recoverRecordingTarget(target, 95.seconds)
-            assertEquals(95.seconds, coordinator.pendingRecordingRecoveryPosition.value)
+            val owed = when (entry) {
+                "recover" -> 95.seconds
+                "start at" -> 95_123.milliseconds
+                else -> null
+            }
+            val result = when (entry) {
+                "recover" -> coordinator.recoverRecordingTarget(target, 95.seconds)
+                "start at" -> coordinator.setRecordingTarget(target, 95_123.4.milliseconds)
+                else -> {
+                    // A start position is validated before truncation and never falls back to the bookmark.
+                    listOf((-0.5).milliseconds, Duration.INFINITE).forEach { invalid ->
+                        assertTrue(runCatching { coordinator.setRecordingTarget(target, invalid) }
+                            .exceptionOrNull() is IllegalArgumentException)
+                    }
+                    coordinator.setRecordingTarget(target, Duration.ZERO)
+                }
+            }
+            assertSame(PlaybackTargetResult.STARTED, result)
+            assertEquals(owed, coordinator.pendingRecordingRecoveryPosition.value)
             access.deliverResumeMediaState(100_000, true)
-            assertEquals(listOf(95.seconds), access.resumeSeeks)
+            assertEquals(listOfNotNull(owed), access.resumeSeeks)
         } finally {
             owner.shutdown(1.seconds)
         }

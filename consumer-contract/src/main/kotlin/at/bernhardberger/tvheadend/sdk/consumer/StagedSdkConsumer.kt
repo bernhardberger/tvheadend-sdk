@@ -564,6 +564,16 @@ public class StagedSdkConsumer(
         }
     }
 
+    public suspend fun startRecordingAt(
+        recordingId: DvrEntryId,
+        position: Duration,
+    ): PlaybackTargetResult {
+        val currentSession = observation.value.currentSession ?: return PlaybackTargetResult.NOT_READY
+        return usePlaybackBinding(session.bindRecordingPlayback(currentSession, recordingId)) { binding ->
+            coordinator.setRecordingTarget(binding, position)
+        }
+    }
+
     public val pendingRecordingRecoveryPosition: StateFlow<Duration?>
         get() = coordinator.pendingRecordingRecoveryPosition
 

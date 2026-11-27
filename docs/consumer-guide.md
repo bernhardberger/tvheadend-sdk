@@ -1454,6 +1454,35 @@ write an earlier position. Completed recovery can remain pending beyond its
 cancellation propagates even when Player work may already have been claimed.
 The application retains identity matching, retry/route choice and play intent.
 
+To start a recording at a position the application chooses, for example where an
+overlapping earlier recording stopped, use the same opt-in and pass the position
+to `setRecordingTarget`:
+
+```kotlin
+coordinator.setRecordingTarget(binding, position = startPosition)
+```
+
+The position is a media offset from the start of the recording's file, in the
+time base of `Player.currentPosition`. Mapping a broadcast time to that offset
+is up to the application, and the SDK doesn't map it. The SDK uses the supplied
+position instead of the server bookmark. Positions must be finite and
+non-negative; sub-millisecond parts are dropped. Zero plays from the beginning.
+A completed recording seeks once its duration is known and its timeline is
+seekable, exactly even near the end; if the media ends at or before the
+position, it plays from the beginning. With unknown or unsupported server
+progress capability a completed recording still starts at the position but
+reports no progress. Growing playback keeps the admission gates of normal
+growing playback. It seeks once the timeline is seekable and the probed extent
+exceeds three seconds, to the lesser of the position and the extent minus three
+seconds; after 20 seconds without that, the seek is abandoned and playback
+simply continues. As with
+recovery, `pendingRecordingRecoveryPosition` holds the position until the seek
+is issued, the progress hold (at most 60 seconds for a completed recording)
+protects it from earlier progress writes, and `STARTED` means installed, not
+seek completed.
+Use `recoverRecordingTarget` only to restore a position captured from the same
+recording.
+
 ### Release and continue a recording
 
 With the same opt-in, call `coordinator.releaseRecordingTarget()` to retire a

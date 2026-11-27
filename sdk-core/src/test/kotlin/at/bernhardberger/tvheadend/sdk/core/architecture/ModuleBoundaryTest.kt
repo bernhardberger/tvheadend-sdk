@@ -369,6 +369,7 @@ internal class ModuleBoundaryTest {
             "public suspend fun setLiveTarget( binding: PlaybackBinding.Live, options: LivePlaybackOptions = LivePlaybackOptions(), ): PlaybackTargetResult",
             "public suspend fun setLiveTarget( session: TvheadendSession, currentSession: CurrentSessionObservation, channelId: ChannelId, options: LivePlaybackOptions = LivePlaybackOptions(), ): LivePlaybackTargetResult",
             "public suspend fun setRecordingTarget( binding: PlaybackBinding.Recording, start: RecordingPlaybackStart = RecordingPlaybackStart.RESUME, ): PlaybackTargetResult",
+            "public suspend fun setRecordingTarget( binding: PlaybackBinding.Recording, position: Duration, ): PlaybackTargetResult",
             "public suspend fun recoverRecordingTarget( binding: PlaybackBinding.Recording, position: Duration, fallbackStart: RecordingPlaybackStart = RecordingPlaybackStart.RESUME, ): PlaybackTargetResult",
             "public suspend fun releaseRecordingTarget(): RecordingReleaseResult",
             "public suspend fun continueRecordingTarget( binding: PlaybackBinding.Recording? = null, ): PlaybackTargetResult",
