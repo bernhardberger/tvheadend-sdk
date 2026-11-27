@@ -28,6 +28,11 @@ Unreleased; development target.
   signatures of `EpgEvent.create` and `DvrEntry.create`, so compiled callers
   must recompile. Kotlin source that calls them compiles unchanged, and
   existing destructuring positions stay the same.
+- `createTvheadendSession` takes an `elapsedTimeSource`, and `sdk-android`
+  provides `TvheadendElapsedTimeSource`, which counts device sleep. The time
+  source is part of the configuration an existing owner is compared with.
+  **BREAKING:** both overloads with policies require the time source as their
+  last argument. Android applications pass `TvheadendElapsedTimeSource`.
 
 ### Changed
 
@@ -38,6 +43,13 @@ Unreleased; development target.
 - The SDK now requests HTSP 46, so it negotiates HTSP 46 with servers that
   support it. On those servers a recording's fan-art is the backdrop image
   when the recording has no fan-art of its own.
+
+### Fixed
+
+- With `TvheadendElapsedTimeSource`, estimated server time no longer lags by the
+  time an Android device slept while its connection survived. A live tune after
+  sleep mapped the live edge to a past programme, and guide coverage and DVR
+  change classification used the same late time.
 
 ## [0.40.2]
 

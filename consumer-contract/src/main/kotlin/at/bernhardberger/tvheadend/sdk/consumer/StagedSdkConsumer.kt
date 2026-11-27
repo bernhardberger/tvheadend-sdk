@@ -14,6 +14,7 @@ import at.bernhardberger.tvheadend.sdk.android.TvheadendConnectivity
 import at.bernhardberger.tvheadend.sdk.android.TvheadendConnectivityStatus
 import at.bernhardberger.tvheadend.sdk.android.TvheadendDiscovery
 import at.bernhardberger.tvheadend.sdk.android.TvheadendDiscoveryState
+import at.bernhardberger.tvheadend.sdk.android.TvheadendElapsedTimeSource
 import at.bernhardberger.tvheadend.sdk.core.EpgCoveragePolicy
 import at.bernhardberger.tvheadend.sdk.core.MetadataCachePolicy
 import at.bernhardberger.tvheadend.sdk.core.MetadataRefreshTimes
@@ -140,6 +141,7 @@ public fun stagedConsumer(context: Context): StagedSdkConsumer {
 public fun stagedSession(context: Context): TvheadendSession = createTvheadendSession(
     EpgCoveragePolicy.create(),
     MetadataCachePolicy.create(java.io.File(context.cacheDir, "tvheadend")),
+    TvheadendElapsedTimeSource,
 )
 
 public fun stagedDiscovery(context: Context): Flow<TvheadendDiscoveryState> =

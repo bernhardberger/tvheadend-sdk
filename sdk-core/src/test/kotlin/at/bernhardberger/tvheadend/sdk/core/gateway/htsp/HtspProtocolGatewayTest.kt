@@ -251,6 +251,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TestTimeSource
 
 internal class HtspProtocolGatewayTest {
     @Test
@@ -2504,7 +2505,8 @@ internal class HtspProtocolGatewayTest {
                 }
             }
         }
-        val gateway = HtspProtocolGateway(fake, EpgCoveragePolicy.create(7.days))
+        val elapsed = TestTimeSource()
+        val gateway = HtspProtocolGateway(fake, EpgCoveragePolicy.create(7.days), elapsed)
         val completions = mutableListOf<MetadataEvent.InitialSyncCompleted>()
         backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
             gateway.metadata.collect { if (it is MetadataEvent.InitialSyncCompleted) completions += it }
@@ -2529,7 +2531,11 @@ internal class HtspProtocolGatewayTest {
             )
             assertSame(sourceGeneration, fake.lastExpectedGeneration)
             val after = gateway.subscription(generation, SubscriptionId(77)).toList().single() as SubscriptionEvent.Timeshift
-            assertTrue(requireNotNull(after.estimatedServerTime).epochSeconds >= (index + 1) * 1_000_000L)
+            assertEquals(Instant.fromEpochSeconds((index + 1) * 1_000_000L), after.estimatedServerTime)
+            // The connection survives a device sleep, which only the supplied source counts.
+            elapsed += 2.hours
+            val resumed = gateway.subscription(generation, SubscriptionId(77)).toList().single() as SubscriptionEvent.Timeshift
+            assertEquals(Instant.fromEpochSeconds((index + 1) * 1_000_000L) + 2.hours, resumed.estimatedServerTime)
             fake.liveConnectionValue.value = null
             val retired = gateway.subscription(generation, SubscriptionId(77)).toList().single() as SubscriptionEvent.Timeshift
             assertEquals(null, retired.estimatedServerTime)

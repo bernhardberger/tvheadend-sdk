@@ -109,6 +109,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionSubscriptionsTest {
@@ -364,8 +365,9 @@ class SessionSubscriptionsTest {
         lateinit var children: PlaybackSessionChildren
         val owner = SessionRegistry.createOwner(
             EpgCoveragePolicy.create(24.hours, maximumRetainedEvents = 2),
+            elapsedTimeSource = TimeSource.Monotonic,
             clock = clock,
-            gatewayFactory = { gateway },
+            gatewayFactory = { _, _ -> gateway },
             childrenFactory = { suppliedGateway, suppliedMetadata, settings ->
                 metadata = suppliedMetadata
                 PlaybackSessionChildren(suppliedGateway, metadata, StandardTestDispatcher(testScheduler),

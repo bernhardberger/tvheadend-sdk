@@ -18,6 +18,7 @@ question still spans an unknown flow after these paths are checked.
 | Recording and growing playback | `sdk-media3` | `TvheadendRecordingDataSource.kt`, `TvheadendGrowingRecordingDataSource.kt`, `GrowingRecordingExtractor.kt`, `GrowingTsExtent.kt`, and `GrowingMatroskaExtent.kt` |
 | Decoder and elementary streams | `sdk-media3` | `TvheadendDecoderPolicy.kt`, `ElementaryStreamReaderFactory.kt`, and `SubscriptionElementaryStreamAdapter.kt` |
 | Android discovery and connectivity | `sdk-android` | `TvheadendDiscovery.kt` and `TvheadendConnectivity.kt` |
+| Server-time estimate and its clock | `sdk-core`, `sdk-android` | `ServerTimeEstimate.kt` and `TvheadendElapsedTimeSource.kt` |
 | Profiles, credentials, and artwork | `sdk-android` | `TvheadendServerProfileStore.kt` and `TvheadendArtwork.kt` |
 | Persistent metadata and artwork cache | `sdk-core`, `sdk-android` | `docs/persistent-cache-design.md` |
 | Consumer fakes and scripted protocol events | `sdk-testing` | `FakeSessionObservation.kt` and `ScriptedSubscriptionConnection.kt` |

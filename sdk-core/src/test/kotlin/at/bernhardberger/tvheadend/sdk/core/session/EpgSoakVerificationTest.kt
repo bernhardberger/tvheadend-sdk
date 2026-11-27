@@ -2,6 +2,7 @@
 
 package at.bernhardberger.tvheadend.sdk.core.session
 
+import at.bernhardberger.tvheadend.sdk.core.EpgCoveragePolicy
 import at.bernhardberger.tvheadend.sdk.core.EpgRepositoryState
 import at.bernhardberger.tvheadend.sdk.core.ServerAuthentication
 import at.bernhardberger.tvheadend.sdk.core.ServerProfile
@@ -19,6 +20,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -42,7 +44,7 @@ internal class EpgSoakVerificationTest {
     fun `live HTSP ready then background warmup keeps known coverage through drain`() = runBlocking {
         val profile = soakProfile()
         val clock = AdjustableClock(Instant.fromEpochSeconds(Clock.System.now().epochSeconds))
-        val transport = HtspProtocolGateway(Dispatchers.IO)
+        val transport = HtspProtocolGateway(Dispatchers.IO, EpgCoveragePolicy.create(), TimeSource.Monotonic)
         val gateway = object : ProtocolGateway by transport {
             override fun estimatedServerTime(generation: GatewayGeneration): Instant? =
                 transport.estimatedServerTime(generation)?.plus(clock.accumulatedAdvance)

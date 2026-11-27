@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import kotlin.time.Duration.Companion.days
+import kotlin.time.TestTimeSource
+import kotlin.time.TimeSource
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -26,11 +28,14 @@ internal class TvheadendSessionFactoryTest {
     @TempDir
     lateinit var cacheRoot: File
 
+    private val elapsedTimeSource = TestTimeSource()
+
     @Test
     fun `fresh equal policies and policy-free lookup reuse configured owner`() = runTest {
         val first = createTvheadendSession(
             EpgCoveragePolicy.create(7.days, 123),
             MetadataCachePolicy.create(cacheRoot),
+            elapsedTimeSource,
         )
         try {
             assertSame(first, createTvheadendSession())
@@ -39,6 +44,7 @@ internal class TvheadendSessionFactoryTest {
                 createTvheadendSession(
                     EpgCoveragePolicy.create(7.days, 123),
                     MetadataCachePolicy.create(File(cacheRoot, "unused/..")),
+                    elapsedTimeSource,
                 ),
             )
         } finally {
@@ -50,21 +56,48 @@ internal class TvheadendSessionFactoryTest {
     fun `each conflicting policy field throws without exposing configuration`() = runTest {
         val policy = EpgCoveragePolicy.create(7.days, 123)
         val cache = MetadataCachePolicy.create(cacheRoot)
-        val first = createTvheadendSession(policy, cache)
+        val first = createTvheadendSession(policy, cache, elapsedTimeSource)
         try {
             val conflictingCalls = listOf<() -> TvheadendSession>(
-                { createTvheadendSession(EpgCoveragePolicy.create(6.days, 123), cache) },
-                { createTvheadendSession(EpgCoveragePolicy.create(7.days, 124), cache) },
-                { createTvheadendSession(policy) },
-                { createTvheadendSession(policy, MetadataCachePolicy.create(File(cacheRoot, "different"))) },
-                { createTvheadendSession(policy, MetadataCachePolicy.create(cacheRoot, metadataRetention = 8.days)) },
-                { createTvheadendSession(policy, MetadataCachePolicy.create(cacheRoot, artworkRetention = 31.days)) },
-                { createTvheadendSession(policy, MetadataCachePolicy.create(cacheRoot, artworkMaxBytes = 1)) },
+                { createTvheadendSession(EpgCoveragePolicy.create(6.days, 123), cache, elapsedTimeSource) },
+                { createTvheadendSession(EpgCoveragePolicy.create(7.days, 124), cache, elapsedTimeSource) },
+                { createTvheadendSession(policy, elapsedTimeSource) },
+                { createTvheadendSession(policy, cache, TestTimeSource()) },
+                {
+                    createTvheadendSession(
+                        policy,
+                        MetadataCachePolicy.create(File(cacheRoot, "different")),
+                        elapsedTimeSource,
+                    )
+                },
+                {
+                    createTvheadendSession(
+                        policy,
+                        MetadataCachePolicy.create(cacheRoot, metadataRetention = 8.days),
+                        elapsedTimeSource,
+                    )
+                },
+                {
+                    createTvheadendSession(
+                        policy,
+                        MetadataCachePolicy.create(cacheRoot, artworkRetention = 31.days),
+                        elapsedTimeSource,
+                    )
+                },
+                {
+                    createTvheadendSession(
+                        policy,
+                        MetadataCachePolicy.create(cacheRoot, artworkMaxBytes = 1),
+                        elapsedTimeSource,
+                    )
+                },
             )
             conflictingCalls.forEach { acquire ->
                 val error = assertThrows(IllegalStateException::class.java) { acquire() }
-                assertEquals("The active Tvheadend session has different policies", error.message)
-                assertFalse(error.message.orEmpty().contains(cacheRoot.path))
+                assertTrue(
+                    error.message == "The active Tvheadend session has a different configuration",
+                    "Conflict message changed",
+                )
                 assertSame(first, createTvheadendSession())
             }
         } finally {
@@ -74,10 +107,14 @@ internal class TvheadendSessionFactoryTest {
 
     @Test
     fun `shutdown releases configuration and permits different policies`() = runTest {
-        val first = createTvheadendSession(EpgCoveragePolicy.create(7.days))
+        val first = createTvheadendSession(EpgCoveragePolicy.create(7.days), elapsedTimeSource)
         try {
             assertThrows(IllegalStateException::class.java) {
-                createTvheadendSession(EpgCoveragePolicy.create(7.days), MetadataCachePolicy.create(cacheRoot))
+                createTvheadendSession(
+                    EpgCoveragePolicy.create(7.days),
+                    MetadataCachePolicy.create(cacheRoot),
+                    elapsedTimeSource,
+                )
             }
         } finally {
             first.shutdown()
@@ -85,6 +122,7 @@ internal class TvheadendSessionFactoryTest {
         val replacement = createTvheadendSession(
             EpgCoveragePolicy.create(2.days),
             MetadataCachePolicy.create(cacheRoot),
+            elapsedTimeSource,
         )
         try {
             assertNotSame(first, replacement)
@@ -104,26 +142,36 @@ internal class TvheadendSessionFactoryTest {
                 release.await()
             }
         }
-        val first = SessionRegistry.acquire(EpgCoveragePolicy.create(7.days)) { policy, _ ->
-            SessionRegistry.createOwner(policy, childrenFactory = { _, _, _ -> children })
+        val first = SessionRegistry.acquire(
+            EpgCoveragePolicy.create(7.days),
+            elapsedTimeSource = elapsedTimeSource,
+        ) { policy, _, timeSource ->
+            SessionRegistry.createOwner(policy, timeSource, childrenFactory = { _, _, _ -> children })
         }
         val shutdown = launch { first.shutdown() }
         try {
             shuttingDown.await()
             assertFalse(shutdown.isCompleted)
             assertSame(first, createTvheadendSession())
-            assertSame(first, createTvheadendSession(EpgCoveragePolicy.create(7.days)))
+            assertSame(first, createTvheadendSession(EpgCoveragePolicy.create(7.days), elapsedTimeSource))
             assertThrows(IllegalStateException::class.java) {
-                createTvheadendSession(EpgCoveragePolicy.create(2.days))
+                createTvheadendSession(EpgCoveragePolicy.create(2.days), elapsedTimeSource)
             }
             assertThrows(IllegalStateException::class.java) {
-                createTvheadendSession(EpgCoveragePolicy.create(7.days), MetadataCachePolicy.create(cacheRoot))
+                createTvheadendSession(EpgCoveragePolicy.create(7.days), TestTimeSource())
+            }
+            assertThrows(IllegalStateException::class.java) {
+                createTvheadendSession(
+                    EpgCoveragePolicy.create(7.days),
+                    MetadataCachePolicy.create(cacheRoot),
+                    elapsedTimeSource,
+                )
             }
         } finally {
             release.complete(Unit)
             shutdown.join()
         }
-        val replacement = createTvheadendSession(EpgCoveragePolicy.create(2.days))
+        val replacement = createTvheadendSession(EpgCoveragePolicy.create(2.days), elapsedTimeSource)
         try {
             assertNotSame(first, replacement)
         } finally {
@@ -158,7 +206,7 @@ internal class TvheadendSessionFactoryTest {
                     ready.send(Unit)
                     start.await()
                     try {
-                        Result.success(createTvheadendSession(policy))
+                        Result.success(createTvheadendSession(policy, elapsedTimeSource))
                     } catch (failure: IllegalStateException) {
                         Result.failure(failure)
                     }
@@ -171,7 +219,7 @@ internal class TvheadendSessionFactoryTest {
 
     @Test
     fun `factory enforces one production owner and releases it after shutdown`() = runTest {
-        val first = createTvheadendSession(EpgCoveragePolicy.create(7.days))
+        val first = createTvheadendSession(EpgCoveragePolicy.create(7.days), elapsedTimeSource)
         val same = createTvheadendSession()
         assertSame(first, same)
 
@@ -185,32 +233,38 @@ internal class TvheadendSessionFactoryTest {
     }
 
     @Test
-    fun `owner factory fans the same policy out to gateway and worker`() = runTest {
+    fun `factory passes the policy and time source to the gateway and the policy to the worker`() = runTest {
         val policy = EpgCoveragePolicy.create(
             futureHorizon = 7.days,
             maximumRetainedEvents = 123,
         )
         var gatewayPolicy: EpgCoveragePolicy? = null
+        var gatewayTimeSource: TimeSource? = null
         var workerPolicy: EpgCoveragePolicy? = null
-        val owner = SessionRegistry.createOwner(
-            epgCoveragePolicy = policy,
-            gatewayFactory = { suppliedPolicy ->
-                gatewayPolicy = suppliedPolicy
-                HtspProtocolGateway(Dispatchers.Unconfined, suppliedPolicy)
-            },
-            childrenFactory = { gateway, metadata, settings ->
-                workerPolicy = settings.coveragePolicy
-                PlaybackSessionChildren(
-                    gateway = gateway,
-                    metadata = metadata,
-                    dispatcher = Dispatchers.Unconfined,
-                    epgSettings = settings,
-                )
-            },
-        )
+        val owner = SessionRegistry.acquire(policy, elapsedTimeSource = elapsedTimeSource) { acquired, _, timeSource ->
+            SessionRegistry.createOwner(
+                epgCoveragePolicy = acquired,
+                elapsedTimeSource = timeSource,
+                gatewayFactory = { suppliedPolicy, suppliedTimeSource ->
+                    gatewayPolicy = suppliedPolicy
+                    gatewayTimeSource = suppliedTimeSource
+                    HtspProtocolGateway(Dispatchers.Unconfined, suppliedPolicy, suppliedTimeSource)
+                },
+                childrenFactory = { gateway, metadata, settings ->
+                    workerPolicy = settings.coveragePolicy
+                    PlaybackSessionChildren(
+                        gateway = gateway,
+                        metadata = metadata,
+                        dispatcher = Dispatchers.Unconfined,
+                        epgSettings = settings,
+                    )
+                },
+            )
+        }
 
         try {
             assertSame(policy, gatewayPolicy)
+            assertSame(elapsedTimeSource, gatewayTimeSource)
             assertSame(policy, workerPolicy)
         } finally {
             owner.shutdown()

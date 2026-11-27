@@ -212,16 +212,23 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 @OptIn(SubscriptionInfrastructureApi::class)
 internal class HtspProtocolGateway internal constructor(
     private val connection: HtspConnection,
     private val epgCoveragePolicy: EpgCoveragePolicy = EpgCoveragePolicy.create(),
+    elapsedTimeSource: TimeSource = TimeSource.Monotonic,
 ) : ProtocolGateway {
     internal constructor(
         ioDispatcher: CoroutineDispatcher,
-        epgCoveragePolicy: EpgCoveragePolicy = EpgCoveragePolicy.create(),
-    ) : this(createHtspConnection(ioDispatcher, eventBufferOptions = METADATA_BUFFER_OPTIONS), epgCoveragePolicy)
+        epgCoveragePolicy: EpgCoveragePolicy,
+        elapsedTimeSource: TimeSource,
+    ) : this(
+        createHtspConnection(ioDispatcher, eventBufferOptions = METADATA_BUFFER_OPTIONS),
+        epgCoveragePolicy,
+        elapsedTimeSource,
+    )
 
     // Lock order: generationLock -> SDK owner/state-machine locks inside commitIfLive.
     // Read-only state/time access must not acquire generationLock from those consumer locks.
@@ -246,7 +253,7 @@ internal class HtspProtocolGateway internal constructor(
     private var ownedGeneration: HtspConnectionGeneration? = null
     // Generation-local latch: overflow may be observed before the owner starts its await.
     private val failures = WeakHashMap<HtspConnectionGeneration, CompletableDeferred<GatewayConnectionFailure>>()
-    private val serverTimeEstimate = at.bernhardberger.tvheadend.sdk.core.gateway.ServerTimeEstimate()
+    private val serverTimeEstimate = at.bernhardberger.tvheadend.sdk.core.gateway.ServerTimeEstimate(elapsedTimeSource)
 
     override fun estimatedServerTime(generation: GatewayGeneration): Instant? {
         val observed = observedLive ?: return null

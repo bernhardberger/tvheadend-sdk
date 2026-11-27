@@ -17,8 +17,8 @@ import kotlin.time.TimeSource
  * [delays] is defensively copied and must contain only finite, non-negative durations; an empty list
  * admits nothing. [resetAfter] must be finite and positive. [timeSource] must be monotonic.
  * The default [TimeSource.Monotonic] does not advance while an Android device is in deep sleep, so
- * refill can arrive later than wall time; supply a source based on `SystemClock.elapsedRealtimeNanos`
- * if sleep should count toward [resetAfter].
+ * refill can arrive later than wall time. If sleep should count toward [resetAfter], pass
+ * `TvheadendElapsedTimeSource` from `sdk-android`, which is based on `SystemClock.elapsedRealtimeNanos`.
  * Claims and resets are serialized, including reads of the supplied time source.
  */
 @ExperimentalTvheadendApi

@@ -2830,8 +2830,8 @@ public final class at/bernhardberger/tvheadend/sdk/core/TvheadendSession$Default
 public final class at/bernhardberger/tvheadend/sdk/core/TvheadendSessionKt {
 	public static final field DEFAULT_HTSP_PORT I
 	public static final fun createTvheadendSession ()Lat/bernhardberger/tvheadend/sdk/core/TvheadendSession;
-	public static final fun createTvheadendSession (Lat/bernhardberger/tvheadend/sdk/core/EpgCoveragePolicy;)Lat/bernhardberger/tvheadend/sdk/core/TvheadendSession;
-	public static final fun createTvheadendSession (Lat/bernhardberger/tvheadend/sdk/core/EpgCoveragePolicy;Lat/bernhardberger/tvheadend/sdk/core/MetadataCachePolicy;)Lat/bernhardberger/tvheadend/sdk/core/TvheadendSession;
+	public static final fun createTvheadendSession (Lat/bernhardberger/tvheadend/sdk/core/EpgCoveragePolicy;Lat/bernhardberger/tvheadend/sdk/core/MetadataCachePolicy;Lkotlin/time/TimeSource;)Lat/bernhardberger/tvheadend/sdk/core/TvheadendSession;
+	public static final fun createTvheadendSession (Lat/bernhardberger/tvheadend/sdk/core/EpgCoveragePolicy;Lkotlin/time/TimeSource;)Lat/bernhardberger/tvheadend/sdk/core/TvheadendSession;
 	public static final fun getRecoveryDisposition (Lat/bernhardberger/tvheadend/sdk/playback/TvheadendFailure;)Lat/bernhardberger/tvheadend/sdk/core/SessionRecoveryDisposition;
 }
 

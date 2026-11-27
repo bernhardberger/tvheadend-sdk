@@ -102,6 +102,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -192,7 +193,8 @@ internal class ConnectionOwnerTest {
             }
             val session: TvheadendSession = SessionRegistry.createOwner(
                 EpgCoveragePolicy.create(),
-                gatewayFactory = { gateway },
+                elapsedTimeSource = TimeSource.Monotonic,
+                gatewayFactory = { _, _ -> gateway },
                 childrenFactory = { _, _, _ -> RecordingSessionChildren(mutableListOf()) },
             )
             try {

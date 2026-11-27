@@ -4,9 +4,13 @@ import kotlin.time.Instant
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-/** One connection-scoped observation, never a device wall-clock offset. */
+/**
+ * One connection-scoped observation, never a device wall-clock offset.
+ *
+ * [timeSource] must count device sleep, which a connection can survive.
+ */
 internal class ServerTimeEstimate(
-    private val timeSource: TimeSource = TimeSource.Monotonic,
+    private val timeSource: TimeSource,
 ) {
     private class Observation(val generation: GatewayGeneration, val time: Instant, val mark: TimeMark)
     private var observation: Observation? = null

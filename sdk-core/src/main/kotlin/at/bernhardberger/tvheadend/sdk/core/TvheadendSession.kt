@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlin.jvm.JvmSynthetic
 import kotlin.random.Random
 import kotlin.time.Clock
+import kotlin.time.TimeSource
 
 /** Owns one Tvheadend connection lifecycle. */
 public interface TvheadendSession {
@@ -125,9 +126,10 @@ public interface TvheadendSession {
  * Returns the process-wide Tvheadend session owner.
  *
  * Repeated calls return the same instance until its terminal [TvheadendSession.shutdown] completes.
- * A newly created owner uses the default 24-hour EPG coverage policy. Shutdown affects every holder
- * of that shared instance; a later call creates a fresh owner.
- * An existing owner's policies are preserved regardless of their configuration.
+ * A newly created owner uses the default 24-hour EPG coverage policy and [TimeSource.Monotonic].
+ * Shutdown affects every holder of that shared instance; a later call creates a fresh owner.
+ * An existing owner's configuration is preserved. On Android, create the owner through an overload
+ * with an `elapsedTimeSource` that keeps advancing while the device sleeps.
  */
 public fun createTvheadendSession(): TvheadendSession =
     SessionRegistry.acquire()
@@ -136,35 +138,51 @@ public fun createTvheadendSession(): TvheadendSession =
  * Returns the process-wide Tvheadend session owner with [epgCoveragePolicy].
  *
  * Requests [epgCoveragePolicy] with caching disabled. An existing owner is returned only when its
- * configuration equals this request. Comparison and acquisition are atomic.
+ * configuration, including [elapsedTimeSource], equals this request. Comparison and acquisition
+ * are atomic.
  *
- * @throws IllegalStateException if an existing owner has different policies. The message contains
- * no configuration values. After terminal shutdown completes, different policies may be supplied.
+ * @param elapsedTimeSource advances the server time observed at connect. It must keep advancing
+ * while the device sleeps, or server time falls behind by every sleep the connection survives. On
+ * Android supply `TvheadendElapsedTimeSource` from `sdk-android`, because [TimeSource.Monotonic]
+ * stops in deep sleep there.
+ * @throws IllegalStateException if an existing owner has a different configuration. The message
+ * contains no configuration values. After terminal shutdown completes, a different configuration
+ * may be supplied.
  */
-public fun createTvheadendSession(epgCoveragePolicy: EpgCoveragePolicy): TvheadendSession =
-    SessionRegistry.acquire(epgCoveragePolicy, cachePolicy = null)
+public fun createTvheadendSession(
+    epgCoveragePolicy: EpgCoveragePolicy,
+    elapsedTimeSource: TimeSource,
+): TvheadendSession = SessionRegistry.acquire(epgCoveragePolicy, cachePolicy = null, elapsedTimeSource)
 
 /**
  * Returns the process-wide Tvheadend session owner with [epgCoveragePolicy] and [cachePolicy].
  *
  * With a cache policy the owner restores the last channel catalog and programme guide of a
  * profile as stale metadata before connecting, and persists published metadata under
- * [MetadataCachePolicy.root]. An existing owner is returned only when both policies compare equal,
- * using [MetadataCachePolicy]'s normalized absolute root-path rule. Comparison and acquisition are atomic.
+ * [MetadataCachePolicy.root]. An existing owner is returned only when both policies and
+ * [elapsedTimeSource] compare equal, using [MetadataCachePolicy]'s normalized absolute root-path
+ * rule. Comparison and acquisition are atomic.
  *
- * @throws IllegalStateException if an existing owner has different policies. The message contains
- * no configuration values. After terminal shutdown completes, different policies may be supplied.
+ * @param elapsedTimeSource advances the server time observed at connect. It must keep advancing
+ * while the device sleeps, or server time falls behind by every sleep the connection survives. On
+ * Android supply `TvheadendElapsedTimeSource` from `sdk-android`, because [TimeSource.Monotonic]
+ * stops in deep sleep there.
+ * @throws IllegalStateException if an existing owner has a different configuration. The message
+ * contains no configuration values. After terminal shutdown completes, a different configuration
+ * may be supplied.
  */
 public fun createTvheadendSession(
     epgCoveragePolicy: EpgCoveragePolicy,
     cachePolicy: MetadataCachePolicy,
-): TvheadendSession = SessionRegistry.acquire(epgCoveragePolicy, cachePolicy)
+    elapsedTimeSource: TimeSource,
+): TvheadendSession = SessionRegistry.acquire(epgCoveragePolicy, cachePolicy, elapsedTimeSource)
 
 internal object SessionRegistry {
     private class ActiveOwner(
         val owner: ConnectionOwner,
         val epgCoveragePolicy: EpgCoveragePolicy,
         val cachePolicy: MetadataCachePolicy?,
+        val elapsedTimeSource: TimeSource,
     )
 
     private var active: ActiveOwner? = null
@@ -172,21 +190,30 @@ internal object SessionRegistry {
     internal fun acquire(
         epgCoveragePolicy: EpgCoveragePolicy? = null,
         cachePolicy: MetadataCachePolicy? = null,
-        ownerFactory: (EpgCoveragePolicy, MetadataCachePolicy?) -> ConnectionOwner = { policy, cache ->
-            createOwner(policy, cacheRuntime = cache?.let(::createCacheRuntime))
+        elapsedTimeSource: TimeSource = TimeSource.Monotonic,
+        ownerFactory: (
+            EpgCoveragePolicy,
+            MetadataCachePolicy?,
+            TimeSource,
+        ) -> ConnectionOwner = { policy, cache, timeSource ->
+            createOwner(policy, timeSource, cacheRuntime = cache?.let(::createCacheRuntime))
         },
     ): TvheadendSession = synchronized(this) {
         val existing = active
         if (existing != null) {
             check(
                 epgCoveragePolicy == null ||
-                    (existing.epgCoveragePolicy == epgCoveragePolicy && existing.cachePolicy == cachePolicy)
-            ) { "The active Tvheadend session has different policies" }
+                    (
+                        existing.epgCoveragePolicy == epgCoveragePolicy &&
+                            existing.cachePolicy == cachePolicy &&
+                            existing.elapsedTimeSource == elapsedTimeSource
+                    )
+            ) { "The active Tvheadend session has a different configuration" }
             existing.owner
         } else {
             val policy = epgCoveragePolicy ?: EpgCoveragePolicy.create()
-            ownerFactory(policy, cachePolicy)
-                .also { active = ActiveOwner(it, policy, cachePolicy) }
+            ownerFactory(policy, cachePolicy, elapsedTimeSource)
+                .also { active = ActiveOwner(it, policy, cachePolicy, elapsedTimeSource) }
         }
     }
 
@@ -200,10 +227,11 @@ internal object SessionRegistry {
 
     internal fun createOwner(
         epgCoveragePolicy: EpgCoveragePolicy,
+        elapsedTimeSource: TimeSource,
         cacheRuntime: MetadataCacheRuntime? = null,
         clock: Clock = Clock.System,
-        gatewayFactory: (EpgCoveragePolicy) -> ProtocolGateway = { policy ->
-            HtspProtocolGateway(Dispatchers.IO, policy)
+        gatewayFactory: (EpgCoveragePolicy, TimeSource) -> ProtocolGateway = { policy, timeSource ->
+            HtspProtocolGateway(Dispatchers.IO, policy, timeSource)
         },
         childrenFactory: (
             ProtocolGateway,
@@ -220,7 +248,7 @@ internal object SessionRegistry {
         },
     ): ConnectionOwner {
         val epgSettings = EpgWorkerSettings(coveragePolicy = epgCoveragePolicy)
-        val gateway = gatewayFactory(epgCoveragePolicy)
+        val gateway = gatewayFactory(epgCoveragePolicy, elapsedTimeSource)
         lateinit var owner: ConnectionOwner
         lateinit var metadata: PhaseOneSessionMetadata
         val onDvrAccessProof: suspend (GatewayGeneration, Boolean) -> Unit = { generation, allowed ->

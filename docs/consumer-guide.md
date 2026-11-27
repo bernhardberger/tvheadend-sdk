@@ -100,9 +100,27 @@ Calls without policies reuse the owner regardless of its configuration. Calls wi
 reuse it only when their configuration equals the active owner's; otherwise they throw
 `IllegalStateException` with a configuration-free message. The EPG-only overload requests
 caching disabled. Comparison and acquisition are atomic. After terminal shutdown completes,
-new policies can be supplied. Both policy types use value equality; cache roots are stored
+new policies can be supplied. The configuration includes the `elapsedTimeSource` described
+below. Both policy types use value equality; cache roots are stored
 and compared as normalized absolute paths, without resolving symlinks or requiring the
 directory to exist.
+
+The SDK observes server time once per connection and advances it with the session's
+`elapsedTimeSource`. Guide coverage, DVR change classification and programme-time
+estimates use it. On Android pass `TvheadendElapsedTimeSource` from `sdk-android`,
+which counts deep sleep:
+
+```kotlin
+val session = createTvheadendSession(
+    epgCoveragePolicy = EpgCoveragePolicy.create(),
+    elapsedTimeSource = TvheadendElapsedTimeSource,
+)
+```
+
+Do not pass `TimeSource.Monotonic` on Android: it stops in deep sleep, so a connection
+that survives sleep then has a server time that lags by the time slept. An owner first
+created by the call without policies uses `TimeSource.Monotonic` until its terminal
+shutdown.
 
 `connect(profile)` selects a profile and returns a `SessionCommandResult`. That
 result reports command admission, not connection readiness. Observe the atomic
@@ -185,6 +203,7 @@ the last published channel catalog, guide and encoded artwork on disk:
 val session = createTvheadendSession(
     epgCoveragePolicy = EpgCoveragePolicy.create(7.days),
     cachePolicy = MetadataCachePolicy.create(root = context.cacheDir),
+    elapsedTimeSource = TvheadendElapsedTimeSource,
 )
 ```
 
@@ -520,7 +539,7 @@ or server deletions free capacity. A repeated request for the same or an earlier
 channel cooldown before it queries again; a later boundary queries at once.
 
 The default `EpgCoveragePolicy` keeps a 24-hour future horizon and at most
-100,000 events. A custom policy supplied to `createTvheadendSession(policy)` can
+100,000 events. A custom policy supplied to `createTvheadendSession` can
 request 24 hours through 7 days and 1 through 250,000 retained events. The
 policy configures a fresh process-wide session owner; a conflicting active policy is rejected.
 

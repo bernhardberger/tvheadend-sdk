@@ -30,8 +30,8 @@ edge-advance or discontinuity gating. Omit timing to script those unavailable st
 ## Approximation limits
 
 The existing connect-time server-time request supplies a connection-scoped
-`kotlin.time.Instant` and `TimeSource.Monotonic` mark. Existing status observations
-associate their observed buffer end with server time plus monotonic elapsed time.
+`kotlin.time.Instant` and a mark of the session's `elapsedTimeSource`. Existing status
+observations associate their observed buffer end with server time plus elapsed time.
 Device wall-clock changes cannot move this clock. Servers lacking that existing
 time observation produce unavailable estimates; no extra request is made.
 
@@ -45,9 +45,15 @@ without inherited evidence. Reader pause alone does not invalidate the mapping;
 advancing live-edge status may still refresh it. Seek rebasing does not change
 content-to-wall-clock coordinates. Retained snapshots never extrapolate a live
 edge or change history bounds.
-On Android, the monotonic source may exclude deep sleep. A surviving connection
-can therefore underestimate time after sleep until reconnect establishes a fresh
-server-time observation. Advancing status alone does not correct that clock error.
+The connection can survive device sleep, so `elapsedTimeSource` must count it. On
+Android `TimeSource.Monotonic` stops in deep sleep: every estimate then lags by the
+time slept until a reconnect observes server time again, and advancing status does not
+correct it. Android applications pass `TvheadendElapsedTimeSource` from `sdk-android`
+to `createTvheadendSession`. Two limits remain. If the device sleeps between the server
+answering the connect-time request and the SDK processing that answer, estimates lag by
+that sleep until reconnect. Status queued while the device slept is stamped when it is
+processed, so its observed buffer end can map to a time later than its own until the
+edge advances.
 
 ## Resource cost
 

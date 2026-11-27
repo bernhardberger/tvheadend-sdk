@@ -39,6 +39,7 @@ public class MetadataCachePolicy private constructor(
 public fun createTvheadendSession(
     epgCoveragePolicy: EpgCoveragePolicy,
     cachePolicy: MetadataCachePolicy,
+    elapsedTimeSource: TimeSource,
 ): TvheadendSession
 
 public interface TvheadendSession {
@@ -55,9 +56,12 @@ public interface SessionCache {
 
 `init` validation follows `EpgCoveragePolicy` (`EpgRepository.kt:262-312`):
 positive durations, positive byte budget. The two existing
-`createTvheadendSession` overloads keep their behaviour: no policy means no
-persistence. `SessionRegistry.acquire` (`TvheadendSession.kt:129-205`) applies
-the policy only when it creates a fresh owner, exactly like the EPG policy.
+`createTvheadendSession` overloads keep their behaviour: creating an owner
+without a policy means no persistence. `SessionRegistry.acquire` in
+`TvheadendSession.kt` applies the policy only when it creates a fresh owner,
+exactly like the EPG policy. The call without arguments returns the active
+owner with its configuration, which may include caching; the policy overloads
+reuse it only for equal policies and an equal time source.
 
 Android consumers pass `context.cacheDir` or `context.filesDir`; sdk-core stays
 pure JVM and never touches `Context`.

@@ -532,6 +532,7 @@ internal class ModuleBoundaryTest {
             "TvheadendDiscoveryFailure",
             "TvheadendConnectivity",
             "TvheadendConnectivityStatus",
+            "TvheadendElapsedTimeSource",
             "TvheadendServerProfileStore",
             "TvheadendArtwork",
             "TvheadendArtworkLoadException",
@@ -667,6 +668,7 @@ internal class ModuleBoundaryTest {
             .forEach { function -> function.referencedPublicTypes().forEach(::enqueue) }
         setOf(
             "at.bernhardberger.tvheadend.sdk.android.TvheadendConnectivity",
+            "at.bernhardberger.tvheadend.sdk.android.TvheadendElapsedTimeSource",
             "at.bernhardberger.tvheadend.sdk.android.TvheadendServerProfileStore",
             "at.bernhardberger.tvheadend.sdk.android.TvheadendDiscovery",
             "at.bernhardberger.tvheadend.sdk.android.TvheadendArtwork",
