@@ -15,6 +15,7 @@ import at.bernhardberger.tvheadend.sdk.core.EpgRating
 import at.bernhardberger.tvheadend.sdk.core.EpgSeriesLinkId
 import at.bernhardberger.tvheadend.sdk.core.EpgSnapshot
 import at.bernhardberger.tvheadend.sdk.core.RemoteArtworkUrl
+import at.bernhardberger.tvheadend.sdk.core.parseProgrammeImage
 import at.bernhardberger.tvheadend.sdk.core.gateway.ChannelId
 import at.bernhardberger.tvheadend.sdk.core.gateway.EventId
 import at.bernhardberger.tvheadend.sdk.core.gateway.GatewayEpgEvent
@@ -65,6 +66,9 @@ internal data class ReducedEpgEvent private constructor(
     internal val episodeId: EpgEpisodeId?,
     internal val seriesLinkId: EpgSeriesLinkId?,
     internal val image: String?,
+    internal val imagePoster: String?,
+    internal val imageBackdrop: String?,
+    internal val imageStill: String?,
     internal val dvrEntryId: DvrEntryId?,
     internal val nextEventId: EventId?,
 ) {
@@ -102,6 +106,9 @@ internal data class ReducedEpgEvent private constructor(
             image = ArtworkId.parse(image),
             dvrEntryId = dvrEntryId,
             nextEventId = nextEventId,
+            posterImage = parseProgrammeImage(imagePoster),
+            backdropImage = parseProgrammeImage(imageBackdrop),
+            stillImage = parseProgrammeImage(imageStill),
         ).let { event -> RemoteArtworkUrl.parse(image)?.let(event::withRemoteImage) ?: event }
             .also { publicEvent = it }
     }
@@ -195,6 +202,9 @@ internal data class ReducedEpgEvent private constructor(
                 episodeId = event.episodeId,
                 seriesLinkId = event.seriesLinkId,
                 image = event.image,
+                imagePoster = event.imagePoster,
+                imageBackdrop = event.imageBackdrop,
+                imageStill = event.imageStill,
                 dvrEntryId = event.dvrEntryId,
                 nextEventId = event.nextEventId,
             )
@@ -238,6 +248,9 @@ internal data class ReducedEpgEvent private constructor(
                 episodeId = null,
                 seriesLinkId = null,
                 image = event.image,
+                imagePoster = event.imagePoster,
+                imageBackdrop = event.imageBackdrop,
+                imageStill = event.imageStill,
                 dvrEntryId = event.dvrEntryId,
                 nextEventId = event.nextEventId,
             )

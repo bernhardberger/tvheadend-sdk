@@ -143,6 +143,18 @@ public data class EpgEvent private constructor(
      * repeat either.
      */
     public val isRepeat: Boolean? = null,
+    /** Holds the programme poster from HTSP 46 or later. See [stillImage] for fallbacks. */
+    public val posterImage: ProgrammeImage? = null,
+    /** Holds the programme backdrop from HTSP 46 or later. See [stillImage] for fallbacks. */
+    public val backdropImage: ProgrammeImage? = null,
+    /**
+     * Holds the programme still from HTSP 46 or later.
+     *
+     * Each typed image is null if the server has none, does not send typed images, sends a value
+     * that is neither an image-cache selector nor an HTTP(S) URL, or an earlier SDK version
+     * cached the guide. Fall back to [image] or [remoteImage].
+     */
+    public val stillImage: ProgrammeImage? = null,
 ) {
     // Events are immutable and shared by successive snapshots. Preserve the data-class hash,
     // but compute it only once rather than rehashing every field on each guide publication.
@@ -171,7 +183,10 @@ public data class EpgEvent private constructor(
         result = 31 * result + nextEventId.hashCode()
         result = 31 * result + credits.hashCode()
         result = 31 * result + remoteImage.hashCode()
-        31 * result + isRepeat.hashCode()
+        result = 31 * result + isRepeat.hashCode()
+        result = 31 * result + posterImage.hashCode()
+        result = 31 * result + backdropImage.hashCode()
+        31 * result + stillImage.hashCode()
     }
 
     override fun hashCode(): Int = contentHash
@@ -211,12 +226,18 @@ public data class EpgEvent private constructor(
             dvrEntryId: DvrEntryId? = null,
             nextEventId: EventId? = null,
             isRepeat: Boolean? = null,
+            posterImage: ProgrammeImage? = null,
+            backdropImage: ProgrammeImage? = null,
+            stillImage: ProgrammeImage? = null,
         ): EpgEvent = create(
             id, channelId, start, stop, title, subtitle, summary, description, genre,
             categories, keywords, seriesLinkUri, episodeUri, contentGenre, rating,
             copyrightYear, firstAired, isNew, episode, image, dvrEntryId, nextEventId,
             credits = null,
             isRepeat = isRepeat,
+            posterImage = posterImage,
+            backdropImage = backdropImage,
+            stillImage = stillImage,
         )
 
         /** Creates an event with explicitly supplied credits, defensively copying collections. */
@@ -246,6 +267,9 @@ public data class EpgEvent private constructor(
             nextEventId: EventId? = null,
             credits: List<EpgCredit>?,
             isRepeat: Boolean? = null,
+            posterImage: ProgrammeImage? = null,
+            backdropImage: ProgrammeImage? = null,
+            stillImage: ProgrammeImage? = null,
         ): EpgEvent {
             require(stop >= start) { "EpgEvent stop must not precede start" }
             copyrightYear?.let { requireEpgU32("EpgEvent copyrightYear", it) }
@@ -274,6 +298,9 @@ public data class EpgEvent private constructor(
                 dvrEntryId = dvrEntryId,
                 nextEventId = nextEventId,
                 credits = credits?.toEpgImmutableList(),
+                posterImage = posterImage,
+                backdropImage = backdropImage,
+                stillImage = stillImage,
             )
         }
     }

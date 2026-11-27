@@ -974,6 +974,9 @@ public final class at/bernhardberger/tvheadend/sdk/core/DvrEntry {
 	public final fun component4-tg-tQzc ()Lat/bernhardberger/tvheadend/sdk/core/ChannelId;
 	public final fun component41 ()Lat/bernhardberger/tvheadend/sdk/core/RemoteArtworkUrl;
 	public final fun component42 ()Lat/bernhardberger/tvheadend/sdk/core/RemoteArtworkUrl;
+	public final fun component43 ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
+	public final fun component44 ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
+	public final fun component45 ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6-IwUpMHo ()Lat/bernhardberger/tvheadend/sdk/core/EventId;
 	public final fun component7-aDRcnu8 ()Ljava/lang/String;
@@ -981,6 +984,7 @@ public final class at/bernhardberger/tvheadend/sdk/core/DvrEntry {
 	public final fun component9 ()Lkotlin/time/Instant;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAutorecRuleId-aDRcnu8 ()Ljava/lang/String;
+	public final fun getBackdropImage ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
 	public final fun getChannelId-tg-tQzc ()Lat/bernhardberger/tvheadend/sdk/core/ChannelId;
 	public final fun getChannelName ()Ljava/lang/String;
 	public final fun getComment ()Ljava/lang/String;
@@ -1003,6 +1007,7 @@ public final class at/bernhardberger/tvheadend/sdk/core/DvrEntry {
 	public final fun getOwner ()Ljava/lang/String;
 	public final fun getPlayCount ()Ljava/lang/Long;
 	public final fun getPlayPosition-FghU774 ()Lkotlin/time/Duration;
+	public final fun getPosterImage ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
 	public final fun getPriority ()Lat/bernhardberger/tvheadend/sdk/core/DvrPriority;
 	public final fun getRating ()Lat/bernhardberger/tvheadend/sdk/core/EpgRating;
 	public final fun getRemoteFanartImage ()Lat/bernhardberger/tvheadend/sdk/core/RemoteArtworkUrl;
@@ -1012,6 +1017,7 @@ public final class at/bernhardberger/tvheadend/sdk/core/DvrEntry {
 	public final fun getStart ()Lkotlin/time/Instant;
 	public final fun getStartExtraMinutes-FghU774 ()Lkotlin/time/Duration;
 	public final fun getState ()Lat/bernhardberger/tvheadend/sdk/core/DvrEntryState;
+	public final fun getStillImage ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
 	public final fun getStop ()Lkotlin/time/Instant;
 	public final fun getStopExtraMinutes-FghU774 ()Lkotlin/time/Duration;
 	public final fun getStreamErrors ()Ljava/lang/Long;
@@ -1027,10 +1033,10 @@ public final class at/bernhardberger/tvheadend/sdk/core/DvrEntry {
 }
 
 public final class at/bernhardberger/tvheadend/sdk/core/DvrEntry$Companion {
-	public final fun create-Nvpswkc (JLjava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ChannelId;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Duration;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/DvrRetention;Lat/bernhardberger/tvheadend/sdk/core/DvrRemoval;Lat/bernhardberger/tvheadend/sdk/core/DvrPriority;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryState;Lat/bernhardberger/tvheadend/sdk/core/DvrSubscriptionError;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;)Lat/bernhardberger/tvheadend/sdk/core/DvrEntry;
-	public static synthetic fun create-Nvpswkc$default (Lat/bernhardberger/tvheadend/sdk/core/DvrEntry$Companion;JLjava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ChannelId;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Duration;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/DvrRetention;Lat/bernhardberger/tvheadend/sdk/core/DvrRemoval;Lat/bernhardberger/tvheadend/sdk/core/DvrPriority;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryState;Lat/bernhardberger/tvheadend/sdk/core/DvrSubscriptionError;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;IILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/core/DvrEntry;
-	public final fun create-b0SO_aI (JLjava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ChannelId;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Duration;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/DvrRetention;Lat/bernhardberger/tvheadend/sdk/core/DvrRemoval;Lat/bernhardberger/tvheadend/sdk/core/DvrPriority;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryState;Lat/bernhardberger/tvheadend/sdk/core/DvrSubscriptionError;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Lat/bernhardberger/tvheadend/sdk/core/DvrEntry;
-	public static synthetic fun create-b0SO_aI$default (Lat/bernhardberger/tvheadend/sdk/core/DvrEntry$Companion;JLjava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ChannelId;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Duration;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/DvrRetention;Lat/bernhardberger/tvheadend/sdk/core/DvrRemoval;Lat/bernhardberger/tvheadend/sdk/core/DvrPriority;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryState;Lat/bernhardberger/tvheadend/sdk/core/DvrSubscriptionError;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/core/DvrEntry;
+	public final fun create-JMr9sH0 (JLjava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ChannelId;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Duration;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/DvrRetention;Lat/bernhardberger/tvheadend/sdk/core/DvrRemoval;Lat/bernhardberger/tvheadend/sdk/core/DvrPriority;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryState;Lat/bernhardberger/tvheadend/sdk/core/DvrSubscriptionError;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;)Lat/bernhardberger/tvheadend/sdk/core/DvrEntry;
+	public static synthetic fun create-JMr9sH0$default (Lat/bernhardberger/tvheadend/sdk/core/DvrEntry$Companion;JLjava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ChannelId;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Duration;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/DvrRetention;Lat/bernhardberger/tvheadend/sdk/core/DvrRemoval;Lat/bernhardberger/tvheadend/sdk/core/DvrPriority;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryState;Lat/bernhardberger/tvheadend/sdk/core/DvrSubscriptionError;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;IILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/core/DvrEntry;
+	public final fun create-sWwiKeg (JLjava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ChannelId;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Duration;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/DvrRetention;Lat/bernhardberger/tvheadend/sdk/core/DvrRemoval;Lat/bernhardberger/tvheadend/sdk/core/DvrPriority;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryState;Lat/bernhardberger/tvheadend/sdk/core/DvrSubscriptionError;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;)Lat/bernhardberger/tvheadend/sdk/core/DvrEntry;
+	public static synthetic fun create-sWwiKeg$default (Lat/bernhardberger/tvheadend/sdk/core/DvrEntry$Companion;JLjava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ChannelId;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/String;Ljava/lang/String;Lkotlin/time/Instant;Lkotlin/time/Instant;Lkotlin/time/Duration;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/DvrRetention;Lat/bernhardberger/tvheadend/sdk/core/DvrRemoval;Lat/bernhardberger/tvheadend/sdk/core/DvrPriority;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Duration;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryState;Lat/bernhardberger/tvheadend/sdk/core/DvrSubscriptionError;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;IILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/core/DvrEntry;
 }
 
 public final class at/bernhardberger/tvheadend/sdk/core/DvrEntryId {
@@ -1786,6 +1792,9 @@ public final class at/bernhardberger/tvheadend/sdk/core/EpgEvent {
 	public final fun component23 ()Ljava/util/List;
 	public final fun component24 ()Lat/bernhardberger/tvheadend/sdk/core/RemoteArtworkUrl;
 	public final fun component25 ()Ljava/lang/Boolean;
+	public final fun component26 ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
+	public final fun component27 ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
+	public final fun component28 ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
 	public final fun component3 ()Lkotlin/time/Instant;
 	public final fun component4 ()Lkotlin/time/Instant;
 	public final fun component5 ()Ljava/lang/String;
@@ -1794,6 +1803,7 @@ public final class at/bernhardberger/tvheadend/sdk/core/EpgEvent {
 	public final fun component8 ()Ljava/lang/String;
 	public final fun component9 ()Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBackdropImage ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
 	public final fun getCategories ()Ljava/util/List;
 	public final fun getChannelId-tg-tQzc ()Lat/bernhardberger/tvheadend/sdk/core/ChannelId;
 	public final fun getContentGenre ()Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;
@@ -1809,10 +1819,12 @@ public final class at/bernhardberger/tvheadend/sdk/core/EpgEvent {
 	public final fun getImage-qky1Ors ()Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;
 	public final fun getKeywords ()Ljava/util/List;
 	public final fun getNextEventId-IwUpMHo ()Lat/bernhardberger/tvheadend/sdk/core/EventId;
+	public final fun getPosterImage ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
 	public final fun getRating ()Lat/bernhardberger/tvheadend/sdk/core/EpgRating;
 	public final fun getRemoteImage ()Lat/bernhardberger/tvheadend/sdk/core/RemoteArtworkUrl;
 	public final fun getSeriesLinkUri ()Ljava/lang/String;
 	public final fun getStart ()Lkotlin/time/Instant;
+	public final fun getStillImage ()Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;
 	public final fun getStop ()Lkotlin/time/Instant;
 	public final fun getSubtitle ()Ljava/lang/String;
 	public final fun getSummary ()Ljava/lang/String;
@@ -1825,10 +1837,10 @@ public final class at/bernhardberger/tvheadend/sdk/core/EpgEvent {
 }
 
 public final class at/bernhardberger/tvheadend/sdk/core/EpgEvent$Companion {
-	public final fun create-INe_yEE (JLat/bernhardberger/tvheadend/sdk/core/ChannelId;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Instant;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryId;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/util/List;Ljava/lang/Boolean;)Lat/bernhardberger/tvheadend/sdk/core/EpgEvent;
-	public static synthetic fun create-INe_yEE$default (Lat/bernhardberger/tvheadend/sdk/core/EpgEvent$Companion;JLat/bernhardberger/tvheadend/sdk/core/ChannelId;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Instant;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryId;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/util/List;Ljava/lang/Boolean;ILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/core/EpgEvent;
-	public final fun create-M_n6-XY (JLat/bernhardberger/tvheadend/sdk/core/ChannelId;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Instant;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryId;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/Boolean;)Lat/bernhardberger/tvheadend/sdk/core/EpgEvent;
-	public static synthetic fun create-M_n6-XY$default (Lat/bernhardberger/tvheadend/sdk/core/EpgEvent$Companion;JLat/bernhardberger/tvheadend/sdk/core/ChannelId;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Instant;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryId;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/Boolean;ILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/core/EpgEvent;
+	public final fun create-EDT7qyk (JLat/bernhardberger/tvheadend/sdk/core/ChannelId;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Instant;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryId;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/util/List;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;)Lat/bernhardberger/tvheadend/sdk/core/EpgEvent;
+	public static synthetic fun create-EDT7qyk$default (Lat/bernhardberger/tvheadend/sdk/core/EpgEvent$Companion;JLat/bernhardberger/tvheadend/sdk/core/ChannelId;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Instant;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryId;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/util/List;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;ILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/core/EpgEvent;
+	public final fun create-LXWJOpE (JLat/bernhardberger/tvheadend/sdk/core/ChannelId;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Instant;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryId;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;)Lat/bernhardberger/tvheadend/sdk/core/EpgEvent;
+	public static synthetic fun create-LXWJOpE$default (Lat/bernhardberger/tvheadend/sdk/core/EpgEvent$Companion;JLat/bernhardberger/tvheadend/sdk/core/ChannelId;Lkotlin/time/Instant;Lkotlin/time/Instant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Lat/bernhardberger/tvheadend/sdk/core/ContentGenre;Lat/bernhardberger/tvheadend/sdk/core/EpgRating;Ljava/lang/Long;Lkotlin/time/Instant;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/EpgEpisode;Lat/bernhardberger/tvheadend/sdk/core/ArtworkId;Lat/bernhardberger/tvheadend/sdk/core/DvrEntryId;Lat/bernhardberger/tvheadend/sdk/core/EventId;Ljava/lang/Boolean;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage;ILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/core/EpgEvent;
 }
 
 public final class at/bernhardberger/tvheadend/sdk/core/EpgRating {
@@ -2091,6 +2103,31 @@ public final class at/bernhardberger/tvheadend/sdk/core/PlaybackBindingResult$Ob
 public final class at/bernhardberger/tvheadend/sdk/core/PlaybackBindingResult$TargetUnavailable : at/bernhardberger/tvheadend/sdk/core/PlaybackBindingResult {
 	public static final field INSTANCE Lat/bernhardberger/tvheadend/sdk/core/PlaybackBindingResult$TargetUnavailable;
 	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class at/bernhardberger/tvheadend/sdk/core/ProgrammeImage {
+}
+
+public final class at/bernhardberger/tvheadend/sdk/core/ProgrammeImage$ImageCache : at/bernhardberger/tvheadend/sdk/core/ProgrammeImage {
+	public synthetic fun <init> (ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-RUv0v6Y ()I
+	public final fun copy-CvLOJc8 (I)Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage$ImageCache;
+	public static synthetic fun copy-CvLOJc8$default (Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage$ImageCache;IILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage$ImageCache;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtworkId-RUv0v6Y ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class at/bernhardberger/tvheadend/sdk/core/ProgrammeImage$Remote : at/bernhardberger/tvheadend/sdk/core/ProgrammeImage {
+	public fun <init> (Lat/bernhardberger/tvheadend/sdk/core/RemoteArtworkUrl;)V
+	public final fun component1 ()Lat/bernhardberger/tvheadend/sdk/core/RemoteArtworkUrl;
+	public final fun copy (Lat/bernhardberger/tvheadend/sdk/core/RemoteArtworkUrl;)Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage$Remote;
+	public static synthetic fun copy$default (Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage$Remote;Lat/bernhardberger/tvheadend/sdk/core/RemoteArtworkUrl;ILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/core/ProgrammeImage$Remote;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUrl ()Lat/bernhardberger/tvheadend/sdk/core/RemoteArtworkUrl;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

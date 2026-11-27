@@ -22,7 +22,9 @@ import at.bernhardberger.tvheadend.sdk.core.EpgRating
 import at.bernhardberger.tvheadend.sdk.core.EpgSeriesLinkId
 import at.bernhardberger.tvheadend.sdk.core.EventId
 import at.bernhardberger.tvheadend.sdk.core.MetadataRefreshTimes
+import at.bernhardberger.tvheadend.sdk.core.ProgrammeImage
 import at.bernhardberger.tvheadend.sdk.core.RemoteArtworkUrl
+import at.bernhardberger.tvheadend.sdk.core.parseProgrammeImage
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoNumber
@@ -132,6 +134,9 @@ internal data class EpgEventDto(
     @ProtoNumber(22) val nextEventId: Long? = null,
     @ProtoNumber(23) val credits: EpgCreditsDto? = null,
     @ProtoNumber(24) val isRepeat: Boolean? = null,
+    @ProtoNumber(25) val posterImage: String? = null,
+    @ProtoNumber(26) val backdropImage: String? = null,
+    @ProtoNumber(27) val stillImage: String? = null,
 ) {
     override fun toString(): String = "EpgEventDto(<redacted>)"
 }
@@ -256,6 +261,11 @@ private fun ChannelIcon.toSelector(): String = when (this) {
     is ChannelIcon.RemoteUrl -> url
 }
 
+private fun ProgrammeImage.toSelector(): String = when (this) {
+    is ProgrammeImage.ImageCache -> artworkId.toImageCacheSelector()
+    is ProgrammeImage.Remote -> url.url
+}
+
 internal fun ChannelCatalog.toDto(): ChannelCatalogDto = ChannelCatalogDto(
     channels = channels.map { channel -> channel.toDto() },
     tags = tags.map { tag -> tag.toDto() },
@@ -333,6 +343,9 @@ internal fun EpgEvent.toDto(): EpgEventDto = EpgEventDto(
     dvrEntryId = dvrEntryId?.value,
     nextEventId = nextEventId?.value,
     credits = credits?.let { entries -> EpgCreditsDto(entries.map { EpgCreditDto(it.name, it.role.raw) }) },
+    posterImage = posterImage?.toSelector(),
+    backdropImage = backdropImage?.toSelector(),
+    stillImage = stillImage?.toSelector(),
 )
 
 internal fun EpgEventDto.toModel(): EpgEvent = EpgEvent.create(
@@ -360,6 +373,9 @@ internal fun EpgEventDto.toModel(): EpgEvent = EpgEvent.create(
     dvrEntryId = dvrEntryId?.let(::DvrEntryId),
     nextEventId = nextEventId?.let(::EventId),
     credits = credits?.entries?.map { EpgCredit(it.name, EpgCreditRole.of(it.role)) },
+    posterImage = parseProgrammeImage(posterImage),
+    backdropImage = parseProgrammeImage(backdropImage),
+    stillImage = parseProgrammeImage(stillImage),
 ).let { event -> RemoteArtworkUrl.parse(image)?.let(event::withRemoteImage) ?: event }
 
 /**

@@ -19,6 +19,7 @@ import at.bernhardberger.tvheadend.sdk.core.EpgRating
 import at.bernhardberger.tvheadend.sdk.core.EpgSeriesLinkId
 import at.bernhardberger.tvheadend.sdk.core.EpgSnapshot
 import at.bernhardberger.tvheadend.sdk.core.EventId
+import at.bernhardberger.tvheadend.sdk.core.ProgrammeImage
 import at.bernhardberger.tvheadend.sdk.core.RemoteArtworkUrl
 import kotlinx.serialization.protobuf.ProtoBuf
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -139,6 +140,11 @@ internal class CacheDtosTest {
             dvrEntryId = DvrEntryId(9L),
             nextEventId = EventId(2L),
             isRepeat = true,
+            posterImage = ProgrammeImage.ImageCache(ArtworkId(8)),
+            backdropImage = ProgrammeImage.Remote(
+                requireNotNull(RemoteArtworkUrl.parse("https://images.invalid/backdrop.jpg")),
+            ),
+            stillImage = ProgrammeImage.ImageCache(ArtworkId(9)),
         )
         val minimalEvent = EpgEvent.create(
             id = EventId(2L),

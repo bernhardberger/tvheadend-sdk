@@ -171,6 +171,7 @@ internal class RecordingPlaybackAdmissionTest {
             copyrightYear = null, files = files, path = path, configId = null, duplicate = null,
             state = state, subscriptionError = null, streamErrors = null, dataErrors = null,
             dataSizeBytes = null, remoteImage = null, remoteFanartImage = null,
+            posterImage = null, backdropImage = null, stillImage = null,
         )
 
     private fun entry(case: Case, playPosition: Duration? = SAVED_POSITION): DvrEntry = DvrEntry.create(

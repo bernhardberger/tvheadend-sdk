@@ -1521,7 +1521,7 @@ internal class HtspProtocolGatewayTest {
     }
 
     @ParameterizedTest
-    @CsvSource("44,true,", "45,true,false", "45,false,")
+    @CsvSource("44,true,", "45,true,false", "45,false,", "46,true,false")
     fun `metadata maps complete event adds and nullable updates without losing wall clock semantics`(
         protocolVersion: Int,
         liveIsBatchSource: Boolean,
@@ -1560,6 +1560,9 @@ internal class HtspProtocolGatewayTest {
                 partCount = 12,
                 episodeOnscreen = "S07E09",
                 image = "private-image",
+                imagePoster = "imagecache/1".takeIf { protocolVersion == 46 },
+                imageBackdrop = "https://private.invalid/backdrop".takeIf { protocolVersion == 46 },
+                imageStill = "".takeIf { protocolVersion == 46 },
                 dvrId = 13,
                 nextEventId = 14,
             ),
@@ -1625,6 +1628,9 @@ internal class HtspProtocolGatewayTest {
         assertEquals(false, added.isNew)
         // An absent flag is false only when the batch's own connection negotiated HTSP 45.
         assertEquals(absentRepeat, added.isRepeat)
+        assertTrue(added.imagePoster == add.event.imagePoster, "Poster selector changed")
+        assertTrue(added.imageBackdrop == add.event.imageBackdrop, "Backdrop URL changed")
+        assertTrue(added.imageStill == add.event.imageStill, "Still field presence changed")
         assertEquals(Instant.fromEpochSeconds(0), added.firstAired)
         assertEquals(13L, added.dvrEntryId?.value)
         assertEquals(14L, added.nextEventId?.value)
@@ -1653,9 +1659,14 @@ internal class HtspProtocolGatewayTest {
         val generation = HtspConnectionGeneration()
         val fields = mapOf(
             "id" to 1L,
+            "idStr" to "recording-id",
             "enabled" to 1L, "start" to 10L, "stop" to 20L,
             "startExtra" to 0L, "stopExtra" to 0L, "retention" to 0L, "removal" to 0L,
             "priority" to 0L, "contentType" to 0L, "state" to "completed",
+            "ageRating" to 0L,
+            "imagePoster" to "imagecache/1",
+            "imageBackdrop" to "https://private.invalid/backdrop",
+            "imageStill" to "",
             "files" to listOf(
                 emptyMap<String, Any>(),
                 mapOf("info" to emptyList<Any>()),
@@ -1675,7 +1686,7 @@ internal class HtspProtocolGatewayTest {
         val decoder = Class.forName("at.bernhardberger.tvheadend.htsp.messages.HtspServerMessageDecodersKt")
         val messages = listOf("decodeDvrEntryAdd", "decodeDvrEntryUpdate").map { name ->
             decoder.getMethod(name, Map::class.java, Long::class.javaPrimitiveType)
-                .invoke(null, fields, 36L) as HtspMetadataMessage
+                .invoke(null, fields, 46L) as HtspMetadataMessage
         }
         val fake = FakeHtspConnection().apply {
             eventsFlow = flowOf(*messages.mapIndexed { index, message ->
@@ -1688,6 +1699,9 @@ internal class HtspProtocolGatewayTest {
             (events[1] as MetadataEvent.DvrEntryUpdated).entry,
         )
         for (entry in entries) {
+            assertTrue(entry.imagePoster == fields["imagePoster"], "DVR poster selector changed")
+            assertTrue(entry.imageBackdrop == fields["imageBackdrop"], "DVR backdrop URL changed")
+            assertTrue(entry.imageStill == "", "DVR still was not empty")
             val files = requireNotNull(entry.files)
             assertEquals(3, files.size)
             assertEquals(null, files[0].streams)
@@ -1866,6 +1880,12 @@ internal class HtspProtocolGatewayTest {
         assertEquals(DvrEntryState.COMPLETED, updated.state)
         assertEquals(GatewayDvrFailure.FILE_MISSING, updated.failure)
         assertEquals(DvrSubscriptionError.INVALID_TARGET, updated.subscriptionError)
+        assertTrue(
+            listOf(added, updated).all {
+                it.imagePoster == null && it.imageBackdrop == null && it.imageStill == null
+            },
+            "Absent DVR artwork became present",
+        )
         assertEquals("private-auto", (events[3] as MetadataEvent.AutorecRuleAdded).rule.id.value)
         assertEquals("test-owner", (events[3] as MetadataEvent.AutorecRuleAdded).rule.owner)
         assertEquals("test-creator", (events[3] as MetadataEvent.AutorecRuleAdded).rule.creator)
@@ -2044,7 +2064,7 @@ internal class HtspProtocolGatewayTest {
     }
 
     @ParameterizedTest
-    @CsvSource("43,true,true", "43,,", "45,,false")
+    @CsvSource("43,true,true", "43,,", "45,,false", "46,,false")
     fun `EPG query maps exact generation horizon results and redacted events`(
         protocolVersion: Int,
         wireRepeat: Boolean?,
@@ -2092,6 +2112,9 @@ internal class HtspProtocolGatewayTest {
                             dvrId = 13,
                             nextEventId = 14,
                             isRepeat = wireRepeat,
+                            imagePoster = "imagecache/1".takeIf { protocolVersion == 46 },
+                            imageBackdrop = "https://private.invalid/backdrop".takeIf { protocolVersion == 46 },
+                            imageStill = "".takeIf { protocolVersion == 46 },
                         ),
                     ),
                 ),
@@ -2116,6 +2139,15 @@ internal class HtspProtocolGatewayTest {
         assertEquals(Instant.fromEpochSeconds(2_147_483_648), event.stop)
         assertEquals(false, event.isNew)
         assertEquals(expectedRepeat, event.isRepeat)
+        assertTrue(
+            event.imagePoster == "imagecache/1".takeIf { protocolVersion == 46 },
+            "Query poster selector changed",
+        )
+        assertTrue(
+            event.imageBackdrop == "https://private.invalid/backdrop".takeIf { protocolVersion == 46 },
+            "Query backdrop URL changed",
+        )
+        assertTrue(event.imageStill == "".takeIf { protocolVersion == 46 }, "Query still field presence changed")
         assertEquals(emptyList<String>(), event.keywords)
         assertEquals(listOf(EpgCredit("Guest", EpgCreditRole.GUEST)), event.credits)
         assertEquals(13L, event.dvrEntryId?.value)

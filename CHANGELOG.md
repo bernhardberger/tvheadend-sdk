@@ -18,10 +18,16 @@ Unreleased; development target.
   `EpgEvent.create` without the flag. `false` does not mean a first showing,
   and `isNew` being `null` or `false` does not mean a repeat. The persistent
   metadata cache keeps all three values. `EpgEvent.create` takes a matching
-  `isRepeat` parameter as its last argument. **BREAKING (binary):** the
-  `EpgEvent.create` signatures change, so compiled callers must recompile;
-  Kotlin source that calls them is unchanged. `isRepeat` is the last
-  `EpgEvent` property, so destructuring positions stay the same.
+  `isRepeat` parameter.
+- `EpgEvent` and `DvrEntry` each expose `posterImage`, `backdropImage`, and
+  `stillImage` from HTSP 46 or later as `ProgrammeImage` values. Each value
+  holds an image-cache ID or an absolute HTTP(S) URL; use the existing artwork
+  properties if it is null. `EpgEvent.create` and `DvrEntry.create` take
+  matching parameters.
+- **BREAKING (binary):** the new trailing, defaulted parameters change the JVM
+  signatures of `EpgEvent.create` and `DvrEntry.create`, so compiled callers
+  must recompile. Kotlin source that calls them compiles unchanged, and
+  existing destructuring positions stay the same.
 
 ### Changed
 

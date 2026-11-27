@@ -9,6 +9,7 @@ import at.bernhardberger.tvheadend.sdk.core.ContentGenre
 import at.bernhardberger.tvheadend.sdk.core.DuplicateDetection
 import at.bernhardberger.tvheadend.sdk.core.DvrPriority
 import at.bernhardberger.tvheadend.sdk.core.RemoteArtworkUrl
+import at.bernhardberger.tvheadend.sdk.core.parseProgrammeImage
 import at.bernhardberger.tvheadend.sdk.core.toAutorecTime
 import at.bernhardberger.tvheadend.sdk.core.toDvrDays
 import at.bernhardberger.tvheadend.sdk.core.toDvrExtraDuration
@@ -81,6 +82,9 @@ internal data class ReducedDvrEntry private constructor(
     internal val comment: String?,
     internal val image: String?,
     internal val fanartImage: String?,
+    internal val imagePoster: String?,
+    internal val imageBackdrop: String?,
+    internal val imageStill: String?,
     internal val copyrightYear: Long?,
     internal val files: List<GatewayDvrRecordingFile>?,
     internal val path: String?,
@@ -150,6 +154,9 @@ internal data class ReducedDvrEntry private constructor(
             dataSizeBytes = dataSizeBytes,
             remoteImage = RemoteArtworkUrl.parse(image),
             remoteFanartImage = RemoteArtworkUrl.parse(fanartImage),
+            posterImage = parseProgrammeImage(imagePoster),
+            backdropImage = parseProgrammeImage(imageBackdrop),
+            stillImage = parseProgrammeImage(imageStill),
         )
     }
 
@@ -252,6 +259,9 @@ internal data class ReducedDvrEntry private constructor(
             comment = entry.comment,
             image = entry.image,
             fanartImage = entry.fanartImage,
+            imagePoster = entry.imagePoster,
+            imageBackdrop = entry.imageBackdrop,
+            imageStill = entry.imageStill,
             copyrightYear = entry.copyrightYear,
             files = entry.files?.toImmutableList(),
             path = entry.path,

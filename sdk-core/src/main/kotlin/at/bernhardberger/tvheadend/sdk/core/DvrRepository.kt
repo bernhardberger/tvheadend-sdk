@@ -251,6 +251,18 @@ public data class DvrEntry private constructor(
     public val remoteImage: RemoteArtworkUrl? = null,
     /** Fan-art image as an absolute HTTP(S) URL, or null; see [remoteImage] and [fanartImage]. */
     public val remoteFanartImage: RemoteArtworkUrl? = null,
+    /** Holds the recording poster from HTSP 46 or later. See [stillImage] for fallbacks. */
+    public val posterImage: ProgrammeImage? = null,
+    /** Holds the recording backdrop from HTSP 46 or later. See [stillImage] for fallbacks. */
+    public val backdropImage: ProgrammeImage? = null,
+    /**
+     * Holds the recording still from HTSP 46 or later.
+     *
+     * Each typed image is null if the server has none, does not send typed images, or sends a
+     * value that is neither an image-cache selector nor an HTTP(S) URL. Fall back to [image],
+     * [fanartImage], [remoteImage], or [remoteFanartImage].
+     */
+    public val stillImage: ProgrammeImage? = null,
 ) {
     /**
      * Common folder components relative to the server's DVR storage root, for display and grouping only.
@@ -337,6 +349,9 @@ public data class DvrEntry private constructor(
             dataErrors: Long? = null,
             dataSizeBytes: Long? = null,
             folder: List<String>? = null,
+            posterImage: ProgrammeImage? = null,
+            backdropImage: ProgrammeImage? = null,
+            stillImage: ProgrammeImage? = null,
         ): DvrEntry = create(
             id = id,
             uuid = uuid,
@@ -379,6 +394,9 @@ public data class DvrEntry private constructor(
             path = null,
             remoteImage = null,
             remoteFanartImage = null,
+            posterImage = posterImage,
+            backdropImage = backdropImage,
+            stillImage = stillImage,
         ).copy(
             suppliedFolder = folder?.toDvrImmutableList()?.also { components ->
                 require(components.none { it.isEmpty() || it == "." || it == ".." }) {
@@ -434,6 +452,9 @@ public data class DvrEntry private constructor(
             folder: List<String>? = null,
             owner: String?,
             creator: String?,
+            posterImage: ProgrammeImage? = null,
+            backdropImage: ProgrammeImage? = null,
+            stillImage: ProgrammeImage? = null,
         ): DvrEntry = create(
             id = id,
             uuid = uuid,
@@ -472,6 +493,9 @@ public data class DvrEntry private constructor(
             dataErrors = dataErrors,
             dataSizeBytes = dataSizeBytes,
             folder = folder,
+            posterImage = posterImage,
+            backdropImage = backdropImage,
+            stillImage = stillImage,
         ).copy(owner = owner, creator = creator)
 
         internal fun create(
@@ -516,6 +540,9 @@ public data class DvrEntry private constructor(
             dataSizeBytes: Long?,
             remoteImage: RemoteArtworkUrl?,
             remoteFanartImage: RemoteArtworkUrl?,
+            posterImage: ProgrammeImage?,
+            backdropImage: ProgrammeImage?,
+            stillImage: ProgrammeImage?,
         ): DvrEntry {
             if (start != null && stop != null) {
                 require(stop >= start) { "DvrEntry stop must not precede start" }
@@ -572,6 +599,9 @@ public data class DvrEntry private constructor(
                 suppliedFolder = null,
                 remoteImage = remoteImage,
                 remoteFanartImage = remoteFanartImage,
+                posterImage = posterImage,
+                backdropImage = backdropImage,
+                stillImage = stillImage,
             )
         }
     }

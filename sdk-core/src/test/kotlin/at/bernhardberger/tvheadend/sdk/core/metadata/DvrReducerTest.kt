@@ -2,6 +2,7 @@
 
 package at.bernhardberger.tvheadend.sdk.core.metadata
 
+import at.bernhardberger.tvheadend.sdk.core.ArtworkId
 import at.bernhardberger.tvheadend.sdk.core.ContentCategory
 import at.bernhardberger.tvheadend.sdk.core.DvrEntryId
 import at.bernhardberger.tvheadend.sdk.core.DvrEntryState
@@ -9,6 +10,8 @@ import at.bernhardberger.tvheadend.sdk.core.DvrRecordingStream
 import at.bernhardberger.tvheadend.sdk.core.DvrRemoval
 import at.bernhardberger.tvheadend.sdk.core.DvrRetention
 import at.bernhardberger.tvheadend.sdk.core.DvrSubscriptionError
+import at.bernhardberger.tvheadend.sdk.core.ProgrammeImage
+import at.bernhardberger.tvheadend.sdk.core.RemoteArtworkUrl
 import at.bernhardberger.tvheadend.sdk.core.gateway.AutorecRuleId
 import at.bernhardberger.tvheadend.sdk.core.gateway.ChannelId
 import at.bernhardberger.tvheadend.sdk.core.gateway.DvrConfigId
@@ -211,6 +214,7 @@ internal class DvrReducerTest {
     @Test
     fun `dvr replacement clears browse scalars while stats patch touches only stats`() {
         val reducer = DvrReducer()
+        val url = "https://private.invalid/backdrop"
         reducer.accept(
             MetadataEvent.DvrEntryAdded(
                 generation,
@@ -223,6 +227,9 @@ internal class DvrReducerTest {
                     subscriptionError = DvrSubscriptionError.SCRAMBLED,
                     title = "old",
                     channelName = "private-channel",
+                    imagePoster = "imagecache/7",
+                    imageBackdrop = url,
+                    imageStill = "imagecache/8",
                 ),
             ),
         )
@@ -248,8 +255,14 @@ internal class DvrReducerTest {
         assertEquals(180.seconds, snapshot.stopExtraMinutes)
         assertEquals(null, snapshot.subscriptionError)
         assertEquals("private-channel", snapshot.channelName)
+        assertEquals(ProgrammeImage.ImageCache(ArtworkId(7)), snapshot.posterImage)
+        assertEquals(ProgrammeImage.Remote(requireNotNull(RemoteArtworkUrl.parse(url))), snapshot.backdropImage)
+        assertEquals(ProgrammeImage.ImageCache(ArtworkId(8)), snapshot.stillImage)
 
-        reducer.accept(MetadataEvent.DvrEntryAdded(generation, entry(id = 1, title = "replaced")))
+        reducer.accept(MetadataEvent.DvrEntryUpdated(
+            generation,
+            entry(id = 1, title = "replaced", imagePoster = "", imageBackdrop = "", imageStill = ""),
+        ))
 
         snapshot = reducer.snapshot().entries.single()
         assertEquals("replaced", snapshot.title)
@@ -259,6 +272,9 @@ internal class DvrReducerTest {
         assertEquals(null, snapshot.startExtraMinutes)
         assertEquals(null, snapshot.stopExtraMinutes)
         assertEquals(null, snapshot.subscriptionError)
+        assertEquals(null, snapshot.posterImage)
+        assertEquals(null, snapshot.backdropImage)
+        assertEquals(null, snapshot.stillImage)
     }
 
     @Test
@@ -628,6 +644,9 @@ internal class DvrReducerTest {
         subscriptionError: DvrSubscriptionError? = null,
         title: String? = null,
         files: List<GatewayDvrRecordingFile>? = null,
+        imagePoster: String? = null,
+        imageBackdrop: String? = null,
+        imageStill: String? = null,
     ): GatewayDvrEntry = GatewayDvrEntry(
         id = DvrEntryId(id),
         enabled = enabled,
@@ -641,6 +660,9 @@ internal class DvrReducerTest {
         contentType = contentType,
         playPosition = 5.seconds.takeIf { title != null },
         title = title,
+        imagePoster = imagePoster,
+        imageBackdrop = imageBackdrop,
+        imageStill = imageStill,
         files = files,
         configId = DvrConfigId("config").takeIf { title != null },
         state = DvrEntryState.COMPLETED.takeIf { title != null },

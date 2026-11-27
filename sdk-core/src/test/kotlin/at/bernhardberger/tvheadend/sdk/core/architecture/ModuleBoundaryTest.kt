@@ -140,6 +140,8 @@ internal class ModuleBoundaryTest {
             "ImageCache",
             "RemoteUrl",
             "RemoteArtworkUrl",
+            "ProgrammeImage",
+            "Remote",
             "ArtworkContent",
             "ArtworkLoadResult",
             "ArtworkLoader",
@@ -689,6 +691,9 @@ internal class ModuleBoundaryTest {
             "at.bernhardberger.tvheadend.sdk.core.DvrRemoval",
             // Konsist does not resolve this nullable property type from the EPG and DVR models.
             "at.bernhardberger.tvheadend.sdk.core.RemoteArtworkUrl",
+            "at.bernhardberger.tvheadend.sdk.core.ProgrammeImage",
+            "at.bernhardberger.tvheadend.sdk.core.ProgrammeImage.ImageCache",
+            "at.bernhardberger.tvheadend.sdk.core.ProgrammeImage.Remote",
             "at.bernhardberger.tvheadend.sdk.testing.ScriptedSubscriptionConnection",
             "at.bernhardberger.tvheadend.sdk.testing.SubscriptionBinaryFixture",
             "at.bernhardberger.tvheadend.sdk.testing.ChannelCatalogFixture",

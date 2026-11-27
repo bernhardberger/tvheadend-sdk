@@ -1929,20 +1929,27 @@ preserves the URL in the saved channel catalog, so it is also available before
 owns network policy, including whether to allow cleartext HTTP. Do not log the
 URL. Missing icons, malformed URLs and other schemes are dropped.
 
-`ChannelIcon.parse` accepts either supported icon kind. Programme and recording
-images follow the same split in two properties. When Tvheadend's image cache is
+`ChannelIcon.parse` accepts either supported icon kind. The original programme
+and recording image properties use the same split. When Tvheadend's image cache is
 off, it sends XMLTV images as absolute URLs: `EpgEvent.image`, `DvrEntry.image` and
 `DvrEntry.fanartImage` are then `null`, and `EpgEvent.remoteImage`,
 `DvrEntry.remoteImage` and `DvrEntry.remoteFanartImage` hold a `RemoteArtworkUrl`.
-Load and log it like a `ChannelIcon.RemoteUrl`. The SDK never fetches it, and the
-saved EPG keeps it. `RemoteArtworkUrl.parse` accepts the URLs that `RemoteUrl`
-accepts. Application fakes set these values with `EpgEvent.withRemoteImage` and
+Load it like a `ChannelIcon.RemoteUrl` and do not log the URL. The SDK never
+fetches it, and the saved EPG keeps it. `RemoteArtworkUrl.parse` accepts the URLs
+that `RemoteUrl` accepts. Application fakes set these values with `EpgEvent.withRemoteImage` and
 `DvrEntry.withRemoteImages`. For other image-cache selector strings, such as
 `EpgEvent.image`, use `ArtworkId.parse`, which accepts
 only positive `imagecache/<id>` selectors (a leading `/` is tolerated) and
 returns `null` for absent, external, malformed, or unsupported values. The opaque model
 binds the authenticated load to the captured session generation. Tvheadend
 requires recorder access for this file API; denied loads fail safely.
+
+With HTSP 46 or later, `EpgEvent` and `DvrEntry` can also expose `posterImage`,
+`backdropImage`, and `stillImage`. Load `ProgrammeImage.ImageCache` through
+the SDK with its `artworkId`; load `ProgrammeImage.Remote` with your own
+network image loader. If a typed image is null, fall back to the original
+image properties above. The saved EPG keeps typed images; guide data saved by
+an earlier SDK version has none until refreshed.
 
 With a cache policy, the model captures `ArtworkLoader.cacheKey`, an opaque
 restart-stable digest of the profile namespace and artwork identity. Without a

@@ -11,6 +11,7 @@ import at.bernhardberger.tvheadend.sdk.core.EpgEpisodeId
 import at.bernhardberger.tvheadend.sdk.core.EpgEvent
 import at.bernhardberger.tvheadend.sdk.core.EpgSeriesLinkId
 import at.bernhardberger.tvheadend.sdk.core.EventId
+import at.bernhardberger.tvheadend.sdk.core.ProgrammeImage
 import at.bernhardberger.tvheadend.sdk.core.RemoteArtworkUrl
 import at.bernhardberger.tvheadend.sdk.core.gateway.GatewayChannelMetadata
 import at.bernhardberger.tvheadend.sdk.core.gateway.GatewayEpgEvent
@@ -159,10 +160,18 @@ internal class EpgReducerTest {
                 GatewayEpgQueryEvent(
                     EventId(1), ChannelId(1), instant(10), instant(20), credits = value,
                     isRepeat = value?.let { true },
+                    imagePoster = value?.let { "imagecache/7" },
+                    imageBackdrop = value?.let { "imagecache/8" },
+                    imageStill = value?.let { "imagecache/9" },
                 ),
             ))
-            assertEquals(value, reducer.snapshot().events.single().credits)
-            assertEquals(value?.let { true }, reducer.snapshot().events.single().isRepeat)
+            val event = reducer.snapshot().events.single()
+            assertEquals(value, event.credits)
+            assertEquals(value?.let { true }, event.isRepeat)
+            assertEquals(
+                listOf(7, 8, 9).map { id -> value?.let { ProgrammeImage.ImageCache(ArtworkId(id)) } },
+                listOf(event.posterImage, event.backdropImage, event.stillImage),
+            )
         }
     }
 
@@ -170,12 +179,30 @@ internal class EpgReducerTest {
     fun `event images expose only supported artwork identifiers`() {
         val reducer = EpgReducer()
         addChannel(reducer, 1)
-        reducer.accept(MetadataEvent.EventAdded(generation, event(1, 1, 10, 20, image = "imagecache/7")))
+        val url = "https://private.invalid/image"
+        reducer.accept(MetadataEvent.EventAdded(
+            generation,
+            event(
+                1, 1, 10, 20, image = "imagecache/7",
+                imagePoster = "imagecache/8", imageBackdrop = url, imageStill = "imagecache/9",
+            ),
+        ))
+        val typed = reducer.snapshot().events.single()
+        assertEquals(ProgrammeImage.ImageCache(ArtworkId(8)), typed.posterImage)
+        assertEquals(ProgrammeImage.Remote(requireNotNull(RemoteArtworkUrl.parse(url))), typed.backdropImage)
+        assertEquals(ProgrammeImage.ImageCache(ArtworkId(9)), typed.stillImage)
         assertEquals(ArtworkId(7), reducer.snapshot().events.single().image)
         assertEquals(null, reducer.snapshot().events.single().remoteImage)
-        reducer.accept(MetadataEvent.EventAdded(generation, event(1, 1, 10, 20, image = "https://private.invalid/image")))
+        reducer.accept(MetadataEvent.EventAdded(
+            generation,
+            event(1, 1, 10, 20, image = url, imageStill = ""),
+        ))
         assertEquals(null, reducer.snapshot().events.single().image)
-        assertEquals(RemoteArtworkUrl.parse("https://private.invalid/image"), reducer.snapshot().events.single().remoteImage)
+        assertEquals(RemoteArtworkUrl.parse(url), reducer.snapshot().events.single().remoteImage)
+        val untyped = reducer.snapshot().events.single()
+        assertEquals(null, untyped.posterImage)
+        assertEquals(null, untyped.backdropImage)
+        assertEquals(null, untyped.stillImage)
         reducer.accept(MetadataEvent.EventAdded(generation, event(1, 1, 10, 20, image = "private-uri")))
         assertEquals(null, reducer.snapshot().events.single().image)
         assertEquals(null, reducer.snapshot().events.single().remoteImage)
@@ -1312,6 +1339,9 @@ internal class EpgReducerTest {
         seriesLinkId: EpgSeriesLinkId? = null,
         image: String? = null,
         isRepeat: Boolean? = null,
+        imagePoster: String? = null,
+        imageBackdrop: String? = null,
+        imageStill: String? = null,
     ): GatewayEpgEvent = GatewayEpgEvent(
         id = EventId(id),
         channelId = channelId?.let(::ChannelId),
@@ -1325,6 +1355,9 @@ internal class EpgReducerTest {
         seriesLinkId = seriesLinkId,
         isRepeat = isRepeat,
         image = image,
+        imagePoster = imagePoster,
+        imageBackdrop = imageBackdrop,
+        imageStill = imageStill,
     )
 
     private fun queryEvent(
