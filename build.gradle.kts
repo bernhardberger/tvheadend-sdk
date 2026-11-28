@@ -35,7 +35,7 @@ plugins {
 }
 
 group = "at.bernhardberger.tvheadend"
-version = "0.40.2"
+version = "0.41.0"
 val sdkCandidateVersion = providers.gradleProperty("sdkCandidateVersion").orNull
 val sdkSnapshotVersion = providers.gradleProperty("sdkSnapshotVersion").orNull
 require(sdkCandidateVersion == null || sdkSnapshotVersion == null) {
@@ -99,7 +99,7 @@ val requiredVersions = mapOf(
     "detekt" to "2.0.0-alpha.6",
     "dokka" to "2.2.0",
     "foojay" to "1.0.0",
-    "htsp" to "1.0.0-rc.3-v46-SNAPSHOT",
+    "htsp" to "1.0.0",
     "jdk" to "21",
     "junit" to "6.1.3",
     "jvmTarget" to "17",
@@ -191,7 +191,7 @@ val commonResolved = setOf(
     "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
 )
 val coreResolved = (commonResolved - "org.jetbrains:annotations:13.0") + setOf(
-    "at.bernhardberger.tvheadend:htsp:1.0.0-rc.3-v46-SNAPSHOT",
+    "at.bernhardberger.tvheadend:htsp:1.0.0",
     "org.jetbrains:annotations:23.0.0",
     "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0",
     "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
@@ -205,7 +205,7 @@ val coreResolved = (commonResolved - "org.jetbrains:annotations:13.0") + setOf(
     "org.jetbrains.kotlinx:kotlinx-serialization-protobuf-jvm:1.11.0",
 )
 val serializationResolved = coreResolved.filter { "kotlinx-serialization" in it }.toSet()
-val coroutineResolved = (coreResolved - "at.bernhardberger.tvheadend:htsp:1.0.0-rc.3-v46-SNAPSHOT") - serializationResolved
+val coroutineResolved = (coreResolved - "at.bernhardberger.tvheadend:htsp:1.0.0") - serializationResolved
 val useHtspComposite = providers.gradleProperty("tvheadend.htsp.composite")
     .map(String::toBooleanStrict)
     .getOrElse(false)
@@ -221,13 +221,13 @@ val productionGraphs = sdkModules.associateWith {
     this["sdk-core"] = ProductionGraph(
         direct = commonDirect + setOf(
             "project::sdk-playback",
-            "at.bernhardberger.tvheadend:htsp:1.0.0-rc.3-v46-SNAPSHOT",
+            "at.bernhardberger.tvheadend:htsp:1.0.0",
             "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
             "org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.11.0",
             "org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0",
         ),
         resolved = (if (useHtspComposite) {
-            (coreResolved - "at.bernhardberger.tvheadend:htsp:1.0.0-rc.3-v46-SNAPSHOT") + "project::tvheadend-htsp"
+            (coreResolved - "at.bernhardberger.tvheadend:htsp:1.0.0") + "project::tvheadend-htsp"
         } else {
             coreResolved
         }) + "project::sdk-playback",
@@ -241,7 +241,7 @@ val productionGraphs = sdkModules.associateWith {
             "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
         ),
         resolved = (if (useHtspComposite) {
-            (coreResolved - "at.bernhardberger.tvheadend:htsp:1.0.0-rc.3-v46-SNAPSHOT") +
+            (coreResolved - "at.bernhardberger.tvheadend:htsp:1.0.0") +
                 "project::tvheadend-htsp"
         } else {
             coreResolved
@@ -315,7 +315,7 @@ val productionGraphs = sdkModules.associateWith {
             "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
         ),
         resolved = (if (useHtspComposite) {
-            (coreResolved - "at.bernhardberger.tvheadend:htsp:1.0.0-rc.3-v46-SNAPSHOT") +
+            (coreResolved - "at.bernhardberger.tvheadend:htsp:1.0.0") +
                 "project::tvheadend-htsp"
         } else {
             coreResolved
@@ -346,7 +346,7 @@ val productionGraphs = sdkModules.associateWith {
     this["sdk-testing"] = ProductionGraph(
         direct = setOf("project::sdk-core", "project::sdk-playback"),
         resolved = (if (useHtspComposite) {
-            (coreResolved - "at.bernhardberger.tvheadend:htsp:1.0.0-rc.3-v46-SNAPSHOT") + "project::tvheadend-htsp"
+            (coreResolved - "at.bernhardberger.tvheadend:htsp:1.0.0") + "project::tvheadend-htsp"
         } else {
             coreResolved
         }) + setOf("project::sdk-core", "project::sdk-playback"),
@@ -356,7 +356,7 @@ val scopedDirectDependencies = sdkModules.associateWith { emptySet<String>() }.t
     this["sdk-core"] = setOf(
         "api=project::sdk-playback",
         "api=org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
-        "implementation=at.bernhardberger.tvheadend:htsp:1.0.0-rc.3-v46-SNAPSHOT",
+        "implementation=at.bernhardberger.tvheadend:htsp:1.0.0",
         "implementation=org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.11.0",
         "implementation=org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0",
     )
