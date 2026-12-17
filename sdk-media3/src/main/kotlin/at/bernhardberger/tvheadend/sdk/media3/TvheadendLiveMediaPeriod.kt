@@ -31,6 +31,7 @@ import at.bernhardberger.tvheadend.sdk.playback.SkipOutcome
 import at.bernhardberger.tvheadend.sdk.playback.StreamIndex
 import at.bernhardberger.tvheadend.sdk.playback.SubscriptionEvent
 import at.bernhardberger.tvheadend.sdk.playback.SubscriptionEventConsumer
+import at.bernhardberger.tvheadend.sdk.playback.SubscriptionStream
 import at.bernhardberger.tvheadend.sdk.playback.SubscriptionStreamType
 import at.bernhardberger.tvheadend.sdk.playback.SubscriptionTracks
 import java.io.IOException
@@ -409,7 +410,7 @@ internal class TvheadendLiveMediaPeriod(
             tracks.streams.forEach { stream ->
                 when (val result = createElementaryStreamReader(stream)) {
                     is ReaderResult.Supported -> {
-                        val output = QueueExtractorOutput(allocator)
+                        val output = QueueExtractorOutput(allocator, stream)
                         val subtitleOutput = if (stream.type == SubscriptionStreamType.DVB_SUBTITLE) {
                             SubtitleTranscodingExtractorOutput(output, DefaultSubtitleParserFactory())
                         } else {
@@ -557,6 +558,7 @@ private class LiveSampleBufferLimitException : IllegalStateException("Media3 sam
 
 private class QueueExtractorOutput(
     private val allocator: Allocator,
+    stream: SubscriptionStream,
 ) : ExtractorOutput {
     internal val queue: SampleQueue = SampleQueue.createWithoutDrm(allocator)
     internal var preview: FinitePreview? = null
@@ -569,6 +571,21 @@ private class QueueExtractorOutput(
         private set
     private var formatFrozen = false
     private val boundedOutput = object : TrackOutput by queue {
+        // Set these after subtitle transcoding so both the track group and samples see them.
+        override fun format(format: Format) {
+            val caption = when (stream.type) {
+                SubscriptionStreamType.DVB_SUBTITLE -> stream.subtitlingType in 0x20L..0x25L
+                SubscriptionStreamType.TEXT_SUBTITLE -> stream.teletextType == 5L
+                else -> false
+            }
+            val page = stream.teletextPage?.takeIf { stream.type == SubscriptionStreamType.TEXT_SUBTITLE && it in 100..899 }
+            if (!caption && page == null) return queue.format(format)
+            val builder = format.buildUpon()
+            if (caption) builder.setRoleFlags(format.roleFlags or C.ROLE_FLAG_CAPTION)
+            if (page != null) builder.setLabel(page.toString())
+            queue.format(builder.build())
+        }
+
         private fun checkBytes(length: Int) {
             val block = allocator.individualAllocationLength.toLong()
             val reservation = (length.toLong() + block - 1) / block * block

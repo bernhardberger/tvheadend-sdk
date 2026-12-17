@@ -148,6 +148,13 @@ the server before retrying; changing the profile is not itself the remedy.
 `SessionFailure.METADATA_OVERFLOW` triggers a full reconnect and resync with
 increasing backoff, including when overflow follows a previously ready session.
 
+With `TvheadendElapsedTimeSource`, a long standby can leave the socket open
+after the server has lost the connection. When the elapsed clock advances by
+at least a minute during a 15-second delay, the SDK checks the synchronized
+connection with `getSysTime`. Two timeouts with a two-second pause between them
+and no other replies, metadata or playback traffic trigger the usual reconnect and
+full sync. The SDK sends no periodic probes while the timer runs on schedule.
+
 Capture related values from one observation:
 
 ```kotlin
@@ -256,6 +263,16 @@ switch never carries guide data over. Ordinary queries extend each channel in
 four-hour steps to about 20 hours ahead over roughly 30 minutes; later
 programmes, up to the configured `EpgCoveragePolicy.futureHorizon`, need
 explicit coverage acquisition.
+
+If Tvheadend names a current programme missing from the guide, the worker
+requests that channel's listings even if later programmes already cover the
+requested time. After an empty reply, the worker waits one cooldown before
+requesting the same missing programme again. A new programme can be fetched
+immediately, and this refresh does not postpone a pending request for later
+listings. Time in standby counts toward the next refresh when the server clock
+advances. Coverage results still describe the range and do not wait for this
+refresh.
+
 Ordinary background query results are published together at the end of each
 worker batch, including their receipt times. Coverage acquisitions publish as
 soon as their query results arrive, without waiting for the rest of the batch.
@@ -896,6 +913,24 @@ to `SubscriptionInfrastructureApi` can use `DvrProgressPolicy` and the binding's
 progress API.
 
 ## Bind Media3 playback
+
+For live subscriptions, `SubscriptionStream` exposes `componentTag`,
+`subtitlingType`, `teletextInitialPage`, `teletextPage`, `teletextType` and
+`receiverMix`. All six can be absent, even on HTSP 46. The initial page
+belongs to the full teletext service, not to an extracted subtitle track.
+
+For a diagnostics display, `LiveSubscriptionDiagnostics.tracks` lists streams
+with valid descriptors in server order. A `TELETEXT` entry's `teletextPage`
+is the service's initial page. A `TEXT_SUBTITLE` entry's page carries subtitles.
+These entries describe what the server offers, regardless of track selection.
+
+The live Media3 source omits audio marked `receiverMix == true` because
+playing it by itself would lose the main soundtrack. It still offers complete
+audio description tracks. Hard-of-hearing DVB and teletext subtitles carry
+`C.ROLE_FLAG_CAPTION`. For extracted teletext subtitles, `Format.label`
+contains the page number when available. Transcoded DVB subtitles retain
+`MimeTypes.APPLICATION_DVBSUBS` in `Format.codecs`. These descriptors do
+not change the tracks in a recording.
 
 `sdk-media3` supplies a narrow coordinator over an application-owned
 `ExoPlayer`. Use its structured lifetime boundary, capture one exact current

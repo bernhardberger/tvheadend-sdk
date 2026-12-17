@@ -187,13 +187,16 @@ import at.bernhardberger.tvheadend.sdk.playback.TvheadendFailure
 import java.io.ByteArrayOutputStream
 import java.lang.ref.WeakReference
 import at.bernhardberger.tvheadend.htsp.connection.HtspEventBufferOptions
+import at.bernhardberger.tvheadend.htsp.requests.HtspRequest
 import java.util.Collections
 import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -216,9 +219,9 @@ import kotlin.time.TimeSource
 
 @OptIn(SubscriptionInfrastructureApi::class)
 internal class HtspProtocolGateway internal constructor(
-    private val connection: HtspConnection,
+    private val transport: HtspConnection,
     private val epgCoveragePolicy: EpgCoveragePolicy = EpgCoveragePolicy.create(),
-    elapsedTimeSource: TimeSource = TimeSource.Monotonic,
+    private val elapsedTimeSource: TimeSource = TimeSource.Monotonic,
 ) : ProtocolGateway {
     internal constructor(
         ioDispatcher: CoroutineDispatcher,
@@ -237,6 +240,27 @@ internal class HtspProtocolGateway internal constructor(
     private var currentLive: HtspLiveConnection? = null
     private var initialEpgThrough: Instant? = null
     private var initialEpgIncomplete = false
+    private var synchronizedGeneration: HtspConnectionGeneration? = null
+    private val probing = AtomicReference<HtspConnectionGeneration?>()
+
+    // All typed requests go through execute. A reply to any one of them proves the
+    // same generation is alive, even when getSysTime itself times out.
+    private val connection = object : HtspConnection by transport {
+        override suspend fun <R> execute(
+            request: HtspRequest<R>,
+            timeoutMs: Long,
+            expectedGeneration: HtspConnectionGeneration?,
+        ): HtspResult<R> {
+            val result = transport.execute(request, timeoutMs, expectedGeneration)
+            if (expectedGeneration != null && result !== HtspResult.Timeout &&
+                result !== HtspResult.TransportUnavailable && result !== HtspResult.NotSupported
+            ) {
+                receivedTraffic(expectedGeneration)
+            }
+            return result
+        }
+    }
+
     // HTSP rule updates always replace the channel restriction. Preserve SDK null-as-unchanged
     // from metadata (or a successful local mutation), never by guessing Any for an unknown rule.
     // SDK mutations are serialized by DvrMutationCoordinator.operationMutex. Metadata can still
@@ -290,6 +314,7 @@ internal class HtspProtocolGateway internal constructor(
 
     override val metadataBatches: Flow<List<MetadataEvent>> = connection.eventBatches().transform { batch ->
         val source = batch.firstOrNull()?.generation ?: return@transform
+        receivedTraffic(source)
         val metadataRetired = synchronized(generationLock) {
             retiredGenerations[source] == GatewayConnectionFailure.METADATA_OVERFLOW
         }
@@ -354,12 +379,55 @@ internal class HtspProtocolGateway internal constructor(
                 }
                 retire(source, failure)
             }
+            val resumeCheck = launch { checkAfterSleep(source) }
             try {
                 result.await()
             } finally {
+                resumeCheck.cancel()
                 termination.cancel()
             }
         }
+
+    // Android's elapsed clock includes deep sleep, while the dispatcher's delays pause.
+    // Check locally while awake; only a missed interval needs a server round trip.
+    private suspend fun checkAfterSleep(source: HtspConnectionGeneration) {
+        while (true) {
+            val before = elapsedTimeSource.markNow()
+            delay(15.seconds)
+            if (before.elapsedNow() < 60.seconds) continue
+            val ready = synchronized(generationLock) {
+                synchronizedGeneration === source && refreshLive()?.generation === source
+            }
+            if (ready && silentAfterSleep(source)) {
+                currentCoroutineContext().ensureActive()
+                synchronized(generationLock) {
+                    if (refreshLive()?.generation === source) {
+                        retire(source, GatewayConnectionFailure.TRANSPORT_UNAVAILABLE)
+                    }
+                }
+                return
+            }
+        }
+    }
+
+    private suspend fun silentAfterSleep(source: HtspConnectionGeneration): Boolean {
+        probing.set(source)
+        try {
+            if (connection.getSysTime(expectedGeneration = source) !== HtspResult.Timeout) return false
+            // Give the network a chance to resume. A slow control reply alone must not cut off playback.
+            delay(2.seconds)
+            return probing.get() === source &&
+                connection.getSysTime(expectedGeneration = source) === HtspResult.Timeout &&
+                probing.compareAndSet(source, null)
+        } finally {
+            probing.compareAndSet(source, null)
+        }
+    }
+
+    private fun receivedTraffic(source: HtspConnectionGeneration) {
+        // Avoid a write or lock on the regular packet path.
+        if (probing.get() === source) probing.compareAndSet(source, null)
+    }
 
     override suspend fun connect(server: ServerConfiguration): GatewayConnectResult {
         val endpoint = when (val authentication = server.authentication) {
@@ -447,6 +515,7 @@ internal class HtspProtocolGateway internal constructor(
             timerecChannels.clear()
             initialEpgThrough = null
             initialEpgIncomplete = false
+            synchronizedGeneration = null
         }
         if (previous != null && previous.generation !== snapshot?.generation) {
             if (!retiredGenerations.containsKey(previous.generation)) {
@@ -583,13 +652,16 @@ internal class HtspProtocolGateway internal constructor(
         // Capture before enabling: the completion marker may precede the reply.
         commitIfLive(generation) { initialEpgThrough = Instant.fromEpochSeconds(epgMaxTime) }
             ?: return GatewayResult.TransportUnavailable
-        return connection.enableAsyncMetadataAwaitingInitialSync(
+        // The library registers its initial-sync observer directly on the original service.
+        val result = transport.enableAsyncMetadataAwaitingInitialSync(
             epg = true,
             epgMaxTimeEpochSeconds = epgMaxTime,
             timeoutMs = null,
             expectedGeneration = htspGeneration,
             idleTimeoutMs = INITIAL_SYNC_IDLE_TIMEOUT.inWholeMilliseconds,
         ).toGatewayResult {}
+        if (result is GatewayResult.Ok) commitIfLive(generation) { synchronizedGeneration = htspGeneration }
+        return result
     }
 
     override suspend fun queryEpg(
@@ -1224,6 +1296,7 @@ internal class HtspProtocolGateway internal constructor(
             subscriptionId = id.value,
             expectedGeneration = htspGeneration,
         ).transformWhile { event ->
+            receivedTraffic(htspGeneration)
             val mapped = try {
                 if (event is HtspSubscriptionEvent.Timeshift) {
                     SubscriptionEvent.Timeshift(
@@ -2004,6 +2077,12 @@ private fun HtspSubscriptionStream.toGatewayStream(): SubscriptionStream = Subsc
     channelCount = channelCount,
     rate = sampleRateIndex,
     rdsUecp = rdsUecp?.toWireFlag(),
+    componentTag = componentTag,
+    subtitlingType = subtitlingType,
+    teletextInitialPage = teletextInitialPage,
+    teletextPage = teletextPage,
+    teletextType = teletextType,
+    receiverMix = receiverMix,
 )
 
 private fun String.toGatewayStreamType(): SubscriptionStreamType = when (this) {

@@ -51,7 +51,13 @@ internal class LiveSubscriptionDiagnosticsTest {
         var diagnostics = LiveSubscriptionDiagnostics.update(
             previous = null,
             event = SubscriptionEvent.Started(
-                streams = emptyList(),
+                streams = listOf(
+                    stream(type = SubscriptionStreamType.DVB_SUBTITLE).copy(subtitlingType = 0x20, teletextPage = 777),
+                    stream(1, SubscriptionStreamType.TEXT_SUBTITLE).copy(teletextPage = 888, teletextType = 5),
+                    stream(2, SubscriptionStreamType.TELETEXT).copy(teletextInitialPage = 100, teletextPage = 777),
+                    stream(3).copy(componentTag = 256),
+                    stream(4, SubscriptionStreamType.TEXT_SUBTITLE).copy(teletextPage = 900, teletextType = 32),
+                ),
                 codecMetadata = null,
                 source = source,
             ),
@@ -87,6 +93,9 @@ internal class LiveSubscriptionDiagnosticsTest {
 
         val current = requireNotNull(diagnostics)
         assertSame(source, current.source)
+        assertEquals(listOf(0x20L, null, null), current.tracks.map { it.subtitlingType })
+        assertEquals(listOf(null, 888L, 100L), current.tracks.map { it.teletextPage })
+        assertEquals(listOf(null, 5L, null), current.tracks.map { it.teletextType })
         with(requireNotNull(current.frontend)) {
             assertTrue(requireNotNull(state).locked)
             assertEquals(32_768.0 * 100.0 / 65_535.0, relativeSnrPercent)
@@ -305,11 +314,20 @@ internal class LiveSubscriptionDiagnosticsTest {
 
     @Test
     fun `new generation and terminal events clear stale observations`() {
-        val queued = LiveSubscriptionDiagnostics.update(
+        val started = LiveSubscriptionDiagnostics.update(
             null,
+            SubscriptionEvent.Started(
+                listOf(stream().copy(componentTag = 0L)),
+                codecMetadata = null,
+            ),
+        )
+        val queued = LiveSubscriptionDiagnostics.update(
+            requireNotNull(started),
             SubscriptionEvent.Queue(1L, 2L, null, 3L, 4L, 5L, errorCount = 0xffff_ffffL),
         )
         assertEquals(1L, queued?.queue?.packetCount)
+        assertEquals(0L, queued?.tracks?.single()?.componentTag)
+        assertEquals(queued?.tracks, LiveSubscriptionDiagnostics.update(queued, SubscriptionEvent.Dropped(1))?.tracks)
 
         val restarted = LiveSubscriptionDiagnostics.update(
             queued,

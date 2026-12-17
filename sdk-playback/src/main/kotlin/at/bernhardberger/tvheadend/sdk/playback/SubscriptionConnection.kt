@@ -256,6 +256,18 @@ public data class SubscriptionStream(
     public val channelCount: Long?,
     public val rate: Long?,
     public val rdsUecp: Long?,
+    /** DVB component tag, including zero when present. */
+    public val componentTag: Long? = null,
+    /** DVB subtitling descriptor type. */
+    public val subtitlingType: Long? = null,
+    /** Initial page of a full teletext service. */
+    public val teletextInitialPage: Long? = null,
+    /** Page number of a teletext subtitle stream. */
+    public val teletextPage: Long? = null,
+    /** Teletext descriptor type. */
+    public val teletextType: Long? = null,
+    /** True for supplementary audio that requires mixing with the main audio. */
+    public val receiverMix: Boolean? = null,
 ) {
     override fun toString(): String = "SubscriptionStream(<redacted>)"
 }

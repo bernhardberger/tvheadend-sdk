@@ -526,12 +526,16 @@ internal class TvheadendLiveMediaPeriodTest {
             harness.start(
                 SubscriptionStreamType.MPEG2_AUDIO,
                 SubscriptionStreamType.MPEG2_AUDIO,
-                audioTypes = listOf(null, 3L),
+                SubscriptionStreamType.MPEG2_AUDIO,
+                audioTypes = listOf(null, 3L, 3L),
+                describe = { if (index == StreamIndex(2)) copy(receiverMix = true) else this },
             )
             harness.audio()
             harness.packet(1, PeriodCountingBinary(fixture("mpeg-audio.bin")))
+            harness.packet(2, PeriodCountingBinary(fixture("mpeg-audio.bin")))
             harness.looper.runAll()
             assertEquals(1, harness.preparations)
+            assertEquals(2, harness.period.trackGroups.length)
             assertEquals(0, harness.period.trackGroups[0].getFormat(0).roleFlags)
             assertEquals(C.ROLE_FLAG_DESCRIBES_VIDEO, harness.period.trackGroups[1].getFormat(0).roleFlags)
             val holder = FormatHolder()
@@ -633,6 +637,7 @@ internal class TvheadendLiveMediaPeriodTest {
                 SubscriptionStreamType.H264,
                 SubscriptionStreamType.TEXT_SUBTITLE,
                 languages = listOf(null, null, "ger"),
+                describe = { if (type == SubscriptionStreamType.TEXT_SUBTITLE) copy(teletextPage = 888, teletextType = 5) else this },
             )
             harness.audio()
             harness.video()
@@ -645,6 +650,8 @@ internal class TvheadendLiveMediaPeriodTest {
             val format = harness.period.trackGroups[textGroup].getFormat(0)
             assertEquals(MimeTypes.APPLICATION_MEDIA3_CUES, format.sampleMimeType)
             assertEquals("de", format.language)
+            assertEquals("888", format.label)
+            assertTrue(format.roleFlags and C.ROLE_FLAG_CAPTION != 0)
 
             val text = harness.select(textGroup)
             harness.packet(2, PeriodCountingBinary("Hallo\n\u0000".toByteArray()), 1_617_733)
@@ -652,6 +659,8 @@ internal class TvheadendLiveMediaPeriodTest {
             val buffer = DecoderInputBuffer(DecoderInputBuffer.BUFFER_REPLACEMENT_MODE_NORMAL)
             assertEquals(C.RESULT_FORMAT_READ, text.readData(holder, buffer, 0))
             assertEquals(MimeTypes.APPLICATION_MEDIA3_CUES, holder.format?.sampleMimeType)
+            assertEquals(format.roleFlags, holder.format?.roleFlags)
+            assertEquals(format.label, holder.format?.label)
             assertEquals(C.RESULT_BUFFER_READ, text.readData(holder, buffer, 0))
             assertEquals(500_000L, buffer.timeUs)
             assertTrue(buffer.isKeyFrame)
@@ -711,11 +720,15 @@ internal class TvheadendLiveMediaPeriodTest {
         }
         val dvbOnly = PeriodHarness(this)
         try {
-            dvbOnly.start(SubscriptionStreamType.UNKNOWN, SubscriptionStreamType.DVB_SUBTITLE)
+            dvbOnly.start(SubscriptionStreamType.UNKNOWN, SubscriptionStreamType.DVB_SUBTITLE,
+                describe = { copy(subtitlingType = 0x24) })
             dvbOnly.looper.runAll()
             assertEquals(1, dvbOnly.preparations)
             assertEquals(1, dvbOnly.period.trackGroups.length)
             assertEquals(C.TRACK_TYPE_TEXT, dvbOnly.period.trackGroups[0].type)
+            val subtitle = dvbOnly.period.trackGroups[0].getFormat(0)
+            assertTrue(subtitle.roleFlags and C.ROLE_FLAG_CAPTION != 0)
+            assertEquals(MimeTypes.APPLICATION_DVBSUBS, subtitle.codecs)
         } finally {
             dvbOnly.close()
         }
@@ -1056,6 +1069,7 @@ private class PeriodHarness(
         audioTypes: List<Long?> = emptyList(),
         languages: List<String?> = emptyList(),
         preparationOrder: String = "binding-last",
+        describe: SubscriptionStream.() -> SubscriptionStream = { this },
     ) {
         connection.scriptSubscribe(SubscriptionOperationResult.Ok(SubscriptionConfirmation(null, null, null, 120)))
         manager.startAdmission()
@@ -1076,7 +1090,7 @@ private class PeriodHarness(
         val opening = scope.async { manager.open(SubscriptionChannelId(1), consumer, 120.seconds) }
         scope.runCurrent()
         connection.emit(SubscriptionEvent.Started(types.mapIndexed { index, type ->
-            subscriptionStream(index.toLong(), type, languages.getOrNull(index), audioTypes.getOrNull(index))
+            subscriptionStream(index.toLong(), type, languages.getOrNull(index), audioTypes.getOrNull(index)).describe()
         }, null))
         scope.runCurrent()
         subscription = (opening.await() as SubscriptionOpenResult.Opened).subscription

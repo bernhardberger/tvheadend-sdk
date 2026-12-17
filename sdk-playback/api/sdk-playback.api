@@ -110,6 +110,7 @@ public final class at/bernhardberger/tvheadend/sdk/playback/LiveSubscriptionDiag
 	public final fun getFrontend ()Lat/bernhardberger/tvheadend/sdk/playback/LiveFrontendDiagnostics;
 	public final fun getQueue ()Lat/bernhardberger/tvheadend/sdk/playback/LiveQueueDiagnostics;
 	public final fun getSource ()Lat/bernhardberger/tvheadend/sdk/playback/LiveSubscriptionSource;
+	public final fun getTracks ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -140,6 +141,22 @@ public final class at/bernhardberger/tvheadend/sdk/playback/LiveSubscriptionSour
 
 public final class at/bernhardberger/tvheadend/sdk/playback/LiveSubscriptionSource$Companion {
 	public final fun create (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lat/bernhardberger/tvheadend/sdk/playback/LiveSubscriptionSource;
+}
+
+public final class at/bernhardberger/tvheadend/sdk/playback/LiveTrackDiagnostics {
+	public final fun component1 ()Lat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;
+	public final fun component2 ()Ljava/lang/Long;
+	public final fun component3 ()Ljava/lang/Long;
+	public final fun component4 ()Ljava/lang/Long;
+	public final fun component5 ()Ljava/lang/Long;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getComponentTag ()Ljava/lang/Long;
+	public final fun getSubtitlingType ()Ljava/lang/Long;
+	public final fun getTeletextPage ()Ljava/lang/Long;
+	public final fun getTeletextType ()Ljava/lang/Long;
+	public final fun getType ()Lat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class at/bernhardberger/tvheadend/sdk/playback/MuxFrameType : java/lang/Enum {
@@ -705,7 +722,8 @@ public final class at/bernhardberger/tvheadend/sdk/playback/SubscriptionStateMac
 }
 
 public final class at/bernhardberger/tvheadend/sdk/playback/SubscriptionStream {
-	public synthetic fun <init> (JLat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Boolean;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-Kfd5Q9E ()J
 	public final fun component10 ()Ljava/lang/Long;
 	public final fun component11 ()Ljava/lang/Long;
@@ -713,7 +731,13 @@ public final class at/bernhardberger/tvheadend/sdk/playback/SubscriptionStream {
 	public final fun component13 ()Ljava/lang/Long;
 	public final fun component14 ()Ljava/lang/Long;
 	public final fun component15 ()Ljava/lang/Long;
+	public final fun component16 ()Ljava/lang/Long;
+	public final fun component17 ()Ljava/lang/Long;
+	public final fun component18 ()Ljava/lang/Long;
+	public final fun component19 ()Ljava/lang/Long;
 	public final fun component2 ()Lat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;
+	public final fun component20 ()Ljava/lang/Long;
+	public final fun component21 ()Ljava/lang/Boolean;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/Long;
 	public final fun component5 ()Ljava/lang/Long;
@@ -721,8 +745,8 @@ public final class at/bernhardberger/tvheadend/sdk/playback/SubscriptionStream {
 	public final fun component7 ()Ljava/lang/Long;
 	public final fun component8 ()Ljava/lang/Long;
 	public final fun component9 ()Ljava/lang/Long;
-	public final fun copy-T3bR3vc (JLat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;)Lat/bernhardberger/tvheadend/sdk/playback/SubscriptionStream;
-	public static synthetic fun copy-T3bR3vc$default (Lat/bernhardberger/tvheadend/sdk/playback/SubscriptionStream;JLat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;ILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/playback/SubscriptionStream;
+	public final fun copy-LaqJ-_E (JLat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Boolean;)Lat/bernhardberger/tvheadend/sdk/playback/SubscriptionStream;
+	public static synthetic fun copy-LaqJ-_E$default (Lat/bernhardberger/tvheadend/sdk/playback/SubscriptionStream;JLat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Long;Ljava/lang/Boolean;ILjava/lang/Object;)Lat/bernhardberger/tvheadend/sdk/playback/SubscriptionStream;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAncillaryId ()Ljava/lang/Long;
 	public final fun getAspectDenominator ()Ljava/lang/Long;
@@ -730,6 +754,7 @@ public final class at/bernhardberger/tvheadend/sdk/playback/SubscriptionStream {
 	public final fun getAudioType ()Ljava/lang/Long;
 	public final fun getAudioVersion ()Ljava/lang/Long;
 	public final fun getChannelCount ()Ljava/lang/Long;
+	public final fun getComponentTag ()Ljava/lang/Long;
 	public final fun getCompositionId ()Ljava/lang/Long;
 	public final fun getFrameDuration ()Ljava/lang/Long;
 	public final fun getHeight ()Ljava/lang/Long;
@@ -737,6 +762,11 @@ public final class at/bernhardberger/tvheadend/sdk/playback/SubscriptionStream {
 	public final fun getLanguage ()Ljava/lang/String;
 	public final fun getRate ()Ljava/lang/Long;
 	public final fun getRdsUecp ()Ljava/lang/Long;
+	public final fun getReceiverMix ()Ljava/lang/Boolean;
+	public final fun getSubtitlingType ()Ljava/lang/Long;
+	public final fun getTeletextInitialPage ()Ljava/lang/Long;
+	public final fun getTeletextPage ()Ljava/lang/Long;
+	public final fun getTeletextType ()Ljava/lang/Long;
 	public final fun getType ()Lat/bernhardberger/tvheadend/sdk/playback/SubscriptionStreamType;
 	public final fun getWidth ()Ljava/lang/Long;
 	public fun hashCode ()I

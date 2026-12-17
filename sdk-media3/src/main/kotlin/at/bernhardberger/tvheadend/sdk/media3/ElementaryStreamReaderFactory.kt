@@ -24,8 +24,10 @@ internal sealed interface ReaderResult {
     data object Unsupported : ReaderResult
 }
 
-internal fun createElementaryStreamReader(stream: SubscriptionStream): ReaderResult =
-    when (stream.type) {
+internal fun createElementaryStreamReader(stream: SubscriptionStream): ReaderResult {
+    // A receiver-mix track contains only the supplement. No live reader mixes two audio streams.
+    if (stream.receiverMix == true && stream.type in standaloneAudioTypes) return ReaderResult.Unsupported
+    return when (stream.type) {
         SubscriptionStreamType.MPEG2_VIDEO -> ReaderResult.Supported(
             H262Reader(MimeTypes.VIDEO_MP2T),
         )
@@ -50,6 +52,11 @@ internal fun createElementaryStreamReader(stream: SubscriptionStream): ReaderRes
         SubscriptionStreamType.TEXT_SUBTITLE -> ReaderResult.Supported(TextSubtitleReader(stream.language))
         else -> ReaderResult.Unsupported
     }
+}
+
+private val standaloneAudioTypes = setOf(
+    SubscriptionStreamType.AC3, SubscriptionStreamType.EAC3, SubscriptionStreamType.MPEG2_AUDIO, SubscriptionStreamType.AAC,
+)
 
 // Media3 owns the ISO/IEC 13818-1 audio_type mapping used by its TS extractor for recordings.
 private fun SubscriptionStream.audioRoleFlags(): Int {

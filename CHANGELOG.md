@@ -1,5 +1,36 @@
 # Changelog
 
+## [Unreleased]
+
+## [0.42.0]
+
+Released 2026-12-17.
+
+### Changed
+
+- **BREAKING:** Recompile consumers that construct or copy a
+  `SubscriptionStream`. Its constructor and `copy` have new JVM signatures.
+
+### Added
+
+- `SubscriptionStream` carries optional DVB component and subtitle descriptors,
+  teletext page numbers and type, and the receiver-mix flag from HTSP 1.1.0.
+- `LiveSubscriptionDiagnostics.tracks` reports advertised component tags,
+  subtitle types and teletext pages for the current subscription.
+- Live playback marks hard-of-hearing DVB and teletext subtitles as captions
+  and labels teletext subtitles with their page number.
+
+### Fixed
+
+- Live playback skips supplementary audio that Tvheadend says must be mixed
+  with the main soundtrack. Complete audio description tracks remain available.
+- After standby, the SDK checks whether Tvheadend still answers on the open
+  connection. If the connection stays silent, the SDK reconnects and reloads
+  the guide.
+- When Tvheadend names a programme as airing now but the guide lacks its
+  details, the SDK requests that channel's listings even if it already has
+  programmes for tomorrow.
+
 ## [0.41.0]
 
 Released 2026-11-28.

@@ -2081,6 +2081,82 @@ internal class EpgWorkerTest {
     }
 
     @Test
+    fun `missing current programme after sleep is fetched despite future coverage and recent top up`() = runTest {
+        val generation = GatewayGeneration()
+        val clock = MutableClock(instant(0))
+        val metadata = synchronizedMetadata(generation, 1L..3L, clock = clock) {
+            for (id in 1L..3L) {
+                acceptMetadata(MetadataEvent.EventAdded(generation, timedEvent(id, id, instant(0) + 18.hours, instant(0) + 19.hours)))
+            }
+            acceptMetadata(MetadataEvent.EventAdded(generation, timedEvent(4, 2, instant(0) + 12.hours, instant(0) + 13.hours)))
+        }
+        val requests = mutableListOf<ChannelId>()
+        val far = instant(0) + 32.hours
+        val targets = mutableListOf<Instant>()
+        val worker = EpgWorker(generation, metadata, clock) { _, channel, target ->
+            requests += channel
+            targets += target
+            when {
+                target >= far && targets.count { it >= far } == 1 -> GatewayResult.Timeout
+                clock.now == instant(0) + 12.hours && channel == ChannelId(1) ->
+                    GatewayResult.Ok(listOf(queryEvent(5, 1, 43_200, 43_320)))
+                clock.now == instant(0) + 12.hours + 2.minutes && channel == ChannelId(1) ->
+                    GatewayResult.Ok(listOf(queryEvent(7, 1, 43_320, 46_800)))
+                else -> GatewayResult.Ok(emptyList())
+            }
+        }
+        val job = backgroundScope.launch { worker.run() }
+        advanceTimeBy(1.seconds)
+        assertEquals(3, requests.size)
+        requests.clear()
+        clock.now += 12.hours
+        metadata.acceptMetadata(MetadataEvent.ChannelNowNextUpdated(generation, ChannelId(1), EventId(5), null))
+        metadata.acceptMetadata(MetadataEvent.ChannelNowNextUpdated(generation, ChannelId(2), EventId(4), null))
+        metadata.acceptMetadata(MetadataEvent.ChannelNowNextUpdated(generation, ChannelId(3), EventId(0), null))
+        val session = checkNotNull(metadata.observation.value.currentSession)
+        worker.acquireCoverageBatch(session, (1L..3L).map(::ChannelId), clock.now + 3.hours)
+        advanceTimeBy(2.seconds)
+        assertEquals(EventId(5), metadata.observation.value.eventAt(ChannelId(1), clock.now)?.id)
+        assertEquals(listOf(ChannelId(1)), requests)
+
+        // A timed-out future request must neither block a repair nor be retried by it.
+        val attemptedAt = testScheduler.currentTime
+        val pending = backgroundScope.async { worker.acquireCoverage(session, ChannelId(3), far) }
+        advanceTimeBy(1.seconds)
+        assertEquals(far, targets.last())
+        requests.clear()
+        // A server can name an event and still return an empty schedule. Don't spin on it.
+        metadata.acceptMetadata(MetadataEvent.ChannelNowNextUpdated(generation, ChannelId(3), EventId(6), null))
+        advanceTimeBy(2.seconds)
+        worker.acquireCoverage(session, ChannelId(3), clock.now + 3.hours)
+        advanceTimeBy(5.seconds)
+        assertEquals(1, requests.count { it == ChannelId(3) })
+        assertEquals(1, targets.count { it >= far })
+        assertFalse(pending.isCompleted)
+        // A short second sleep crosses a programme boundary before the first cooldown ends.
+        clock.now += 2.minutes
+        metadata.acceptMetadata(MetadataEvent.ChannelNowNextUpdated(generation, ChannelId(1), EventId(7), null))
+        advanceTimeBy(2.seconds)
+        assertEquals(EventId(7), metadata.observation.value.eventAt(ChannelId(1), clock.now)?.id)
+        assertEquals(1, requests.count { it == ChannelId(3) })
+
+        // A longer sleep lets us retry the same missing ID, without moving the pending deadline.
+        clock.now += 12.hours
+        metadata.acceptMetadata(MetadataEvent.ChannelNowNextUpdated(generation, ChannelId(3), EventId(6), EventId(8)))
+        advanceTimeBy(2.seconds)
+        assertEquals(2, requests.count { it == ChannelId(3) })
+        assertEquals(1, targets.count { it >= far })
+        advanceTimeBy(10.minutes - (testScheduler.currentTime - attemptedAt).milliseconds)
+        runCurrent()
+        // The retry may also extend the ordinary horizon beyond the requested time.
+        assertEquals(2, targets.count { it >= far })
+        assertTrue(pending.isCompleted)
+        // The channel still has its 18:00–19:00 listing inside the retained six hours.
+        assertTrue(pending.await() is EpgCoverageAcquisitionResult.CoveredWithData)
+        job.cancelAndJoin()
+    }
+
+    @Test
     fun `clock jump drains actual coverage without clearing queried horizon`() = runTest {
         val generation = GatewayGeneration()
         val origin = Instant.fromEpochSeconds(1_000_000)

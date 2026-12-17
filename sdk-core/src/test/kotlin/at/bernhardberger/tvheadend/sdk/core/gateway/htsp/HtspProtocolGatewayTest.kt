@@ -303,6 +303,80 @@ internal class HtspProtocolGatewayTest {
     }
 
     @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `after sleep only persistent silence retires the connection and resynchronizes`() = runTest {
+        val source = HtspConnectionGeneration()
+        val messages = MutableSharedFlow<HtspTransportEvent>()
+        val fake = metadataConnection(source, messages)
+        val elapsed = TestTimeSource()
+        val gateway = HtspProtocolGateway(fake, EpgCoveragePolicy.create(), elapsed)
+        lateinit var active: at.bernhardberger.tvheadend.sdk.core.gateway.GatewayGeneration
+        val children = object : SessionChildren by SessionChildren.None {
+            override fun bindGeneration(generation: at.bernhardberger.tvheadend.sdk.core.gateway.GatewayGeneration) {
+                active = generation
+            }
+        }
+        val owner = ConnectionOwner(
+            gateway, PhaseOneSessionMetadata(), children,
+            defaultDispatcher = StandardTestDispatcher(testScheduler),
+            backoff = ReconnectBackoff { 1.seconds },
+        )
+        try {
+            owner.connect(ServerProfile("host"))
+            runCurrent()
+            val initial = checkNotNull(owner.observation.value.currentSession)
+            val respond = fake.beforeExecute
+            var probes = 0
+            var traffic = false
+            var listings = false
+            fake.beforeExecute = { request ->
+                if (request is GetSysTimeRequest && fake.lastExpectedGeneration === source) {
+                    probes++
+                    if (traffic) {
+                        messages.emit(HtspTransportEvent.ServerMessage(HtspChannelAddMessage(channelFixture()), source, 3))
+                    }
+                    if (listings) {
+                        assertTrue(gateway.queryEpg(active, ChannelId(1), Instant.fromEpochSeconds(1_010_000)) is GatewayResult.Ok)
+                    }
+                    if (probes == 2) respond(request) else fake.executeResult = HtspResult.Timeout
+                } else if (request is GetEventsRequest) {
+                    fake.executeResult = HtspResult.Ok(GetEventsResponse(emptyList()))
+                } else respond(request)
+            }
+            repeat(4) {
+                elapsed += 15.seconds
+                advanceTimeBy(15.seconds)
+                runCurrent()
+            }
+            assertEquals(0, probes)
+            elapsed += 12.hours
+            advanceTimeBy(45.seconds)
+            assertEquals(2, probes)
+            assertSame(initial, owner.observation.value.currentSession)
+            traffic = true
+            elapsed += 12.hours
+            advanceTimeBy(45.seconds)
+            assertSame(initial, owner.observation.value.currentSession)
+            traffic = false
+            // A solicited reply alone also proves the transport is alive.
+            listings = true
+            elapsed += 12.hours
+            advanceTimeBy(45.seconds)
+            assertSame(initial, owner.observation.value.currentSession)
+            listings = false
+            val replacement = HtspConnectionGeneration()
+            fake.connectOutcome = HtspConnectOutcome.Connected(liveConnection(replacement))
+            elapsed += 12.hours
+            advanceTimeBy(45.seconds)
+            assertEquals(1, fake.disconnectCalls)
+            assertNotSame(initial, checkNotNull(owner.observation.value.currentSession))
+            assertSame(replacement, fake.lastExpectedGeneration)
+        } finally {
+            owner.shutdown()
+        }
+    }
+
+    @Test
     fun `injected unowned Disconnected after request cancellation reconnects instead of leaving owner ready`() = runTest {
         val source = HtspConnectionGeneration()
         val fake = metadataConnection(source, MutableSharedFlow())
@@ -755,9 +829,10 @@ internal class HtspProtocolGatewayTest {
                 is GetSysTimeRequest -> executeResult = HtspResult.Ok(GetSysTimeResponse(1_000_000, 0, 0))
                 is EnableAsyncMetadataRequest -> {
                     executeResult = if (malformedAcknowledgement) HtspResult.MalformedReply else HtspResult.Ok(HtspEmptyResponse)
-                    messages.emit(HtspTransportEvent.ServerMessage(HtspChannelAddMessage(channelFixture()), source, 1))
+                    val active = checkNotNull(liveConnectionValue.value).generation
+                    messages.emit(HtspTransportEvent.ServerMessage(HtspChannelAddMessage(channelFixture()), active, 1))
                     reportBeforeSync?.let { messages.emit(it) }
-                    messages.emit(HtspTransportEvent.ServerMessage(HtspInitialSyncCompletedMessage, source, 2))
+                    messages.emit(HtspTransportEvent.ServerMessage(HtspInitialSyncCompletedMessage, active, 2))
                 }
                 else -> error("Unexpected metadata request")
             }
@@ -4528,6 +4603,7 @@ internal class HtspProtocolGatewayTest {
                             channelCount = null,
                             sampleRateIndex = null,
                             rdsUecp = true,
+                            componentTag = 0,
                         ),
                         HtspSubscriptionStream(
                             streamIndex = 2,
@@ -4552,6 +4628,7 @@ internal class HtspProtocolGatewayTest {
                             language = "ger",
                             compositionId = 0x1234,
                             ancillaryId = 0xabcd,
+                            subtitlingType = 0x20,
                             width = null,
                             height = null,
                             frameDurationUs = null,
@@ -4562,6 +4639,18 @@ internal class HtspProtocolGatewayTest {
                             channelCount = null,
                             sampleRateIndex = null,
                             rdsUecp = null,
+                        ),
+                        HtspSubscriptionStream(
+                            4, "TEXTSUB", "eng", null, null, null, null, null, null, null, null, null, null, null, null,
+                            teletextPage = 888, teletextType = 5,
+                        ),
+                        HtspSubscriptionStream(
+                            5, "TELETEXT", null, null, null, null, null, null, null, null, null, null, null, null, null,
+                            teletextInitialPage = 100,
+                        ),
+                        HtspSubscriptionStream(
+                            6, "AAC", "eng", null, null, null, null, null, null, null, 3, null, 1, null, null,
+                            receiverMix = true,
                         ),
                     ),
                     sourceInfo = HtspSubscriptionSourceInfo(
@@ -4658,11 +4747,17 @@ internal class HtspProtocolGatewayTest {
         assertEquals(SubscriptionStreamType.H264, started.streams?.get(0)?.type)
         assertEquals(4L, started.streams?.get(0)?.frameDuration)
         assertEquals(1L, started.streams?.get(0)?.rdsUecp)
+        assertEquals(0L, started.streams?.get(0)?.componentTag)
         assertEquals(SubscriptionStreamType.UNKNOWN, started.streams?.get(1)?.type)
         val dvbSubtitle = started.streams?.get(2)
         assertEquals(SubscriptionStreamType.DVB_SUBTITLE, dvbSubtitle?.type)
         assertEquals(0x1234L, dvbSubtitle?.compositionId)
         assertEquals(0xabcdL, dvbSubtitle?.ancillaryId)
+        assertEquals(0x20L, dvbSubtitle?.subtitlingType)
+        assertEquals(888L, started.streams?.get(3)?.teletextPage)
+        assertEquals(5L, started.streams?.get(3)?.teletextType)
+        assertEquals(100L, started.streams?.get(4)?.teletextInitialPage)
+        assertEquals(true, started.streams?.get(5)?.receiverMix)
         assertEquals(2, started.codecMetadata?.size)
         with(requireNotNull(started.source)) {
             assertTrue(adapterName == null, "Unsafe adapter label was exposed")

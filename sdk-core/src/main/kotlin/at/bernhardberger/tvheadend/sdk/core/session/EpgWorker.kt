@@ -8,6 +8,7 @@ import at.bernhardberger.tvheadend.sdk.core.EpgCoverageBatchResult
 import at.bernhardberger.tvheadend.sdk.core.EpgCoverageBatchSettlement
 import at.bernhardberger.tvheadend.sdk.core.EpgCoveragePolicy
 import at.bernhardberger.tvheadend.sdk.core.EpgSnapshot
+import at.bernhardberger.tvheadend.sdk.core.EventId
 import at.bernhardberger.tvheadend.sdk.core.SessionObservation
 import at.bernhardberger.tvheadend.sdk.core.gateway.GatewayEpgQueryEvent
 import at.bernhardberger.tvheadend.sdk.core.gateway.GatewayGeneration
@@ -77,6 +78,7 @@ internal data class EpgQueryPlan(
     internal val channelId: ChannelId,
     internal val target: Instant,
     internal val priority: Boolean = false,
+    internal val missingEvent: EventId? = null,
 )
 
 // Cover the upstream 30 s slide timer plus whole-second estimate and transport lag.
@@ -157,6 +159,7 @@ internal class EpgWorker(
     private val inFlight = mutableSetOf<ChannelId>()
     // Each dispatch replaces its channel's period token, so only the latest period's timer ends it.
     private val coolingDown = mutableMapOf<ChannelId, Any>()
+    private val currentRefreshUntil = mutableMapOf<Pair<ChannelId, EventId>, Instant>()
     private val ineligible = mutableSetOf<ChannelId>()
     private val priorityTargets = linkedMapOf<ChannelId, Instant>()
 
@@ -330,6 +333,7 @@ internal class EpgWorker(
                 synchronized(activityLock) {
                     inFlight.clear()
                     coolingDown.clear()
+                    currentRefreshUntil.clear()
                     priorityAttempts.clear()
                     ineligible.clear()
                     priorityTargets.clear()
@@ -342,44 +346,63 @@ internal class EpgWorker(
 
     private fun selectBatch(snapshot: EpgSnapshot, now: Instant): List<EpgQueryPlan> {
         val coverageByChannel = snapshot.coverages.associateBy(EpgCoverage::channelId)
+        // A far-future programme proves the end of the range, but not that we received
+        // the programme Tvheadend now says is airing. This can happen across standby.
+        val missing = mutableMapOf<ChannelId, EventId>()
+        for (channel in metadata.observation.value.channelCatalogForDisplay?.channels.orEmpty()) {
+            val id = channel.currentEventId ?: continue
+            // Tvheadend sends zero when nothing is airing.
+            if (id.value != 0L && snapshot.eventsById[id]?.channelId != channel.id && channel.id in coverageByChannel) {
+                missing[channel.id] = id
+            }
+        }
         val scheduling = synchronized(activityLock) {
+            // A new programme can start during a short sleep. During a long one even
+            // the same programme's cooldown may have elapsed while delays were paused.
+            missing.entries.removeAll { (channel, event) ->
+                val until = currentRefreshUntil[channel to event]
+                channel in inFlight || channel in ineligible || (until != null && now < until)
+            }
             priorityTargets.entries.removeAll { (channelId, target) ->
                 val coverage = coverageByChannel[channelId]
                 coverage == null ||
                     channelId in ineligible ||
                     coverage.knownTo?.let { knownTo -> knownTo >= target } == true
             }
+            // A failed explicit target stays pending until cooldown. It mustn't block
+            // a smaller repair or cause that repair to retry the same long range.
+            val priorities = priorityTargets.filter { (id, target) ->
+                val attempted = priorityAttempts[id]
+                id !in inFlight && (attempted == null || attempted < target)
+            }
             EpgSchedulingSnapshot(
                 excluded = inFlight + coolingDown.keys + ineligible,
-                // An explicit target may skip the top-up cooldown unless this period already queried
-                // through it; a repeated unsatisfied target therefore waits for the period to end.
-                priorityExcluded = inFlight + ineligible + coolingDown.keys.filter { channelId ->
-                    val attempted = priorityAttempts[channelId]
-                    val target = priorityTargets[channelId]
-                    attempted != null && target != null && attempted >= target
-                },
-                priorities = LinkedHashMap(priorityTargets),
+                priorities = priorities,
                 priorityTurn = singleSlotPriorityTurn,
             )
         }
-        val priorityPlans = scheduling.priorities.mapNotNull { (channelId, target) ->
-            val coverage = coverageByChannel[channelId]
-            if (coverage == null || channelId in scheduling.priorityExcluded) {
-                null
-            } else {
+        val priorityPlans = buildList {
+            for ((channelId, target) in scheduling.priorities) {
+                val coverage = coverageByChannel[channelId] ?: continue
                 val ordinaryTarget = epgQueryTarget(coverage, now, settings)
-                EpgQueryPlan(
+                add(EpgQueryPlan(
                     channelId = channelId,
                     target = maxOf(target, ordinaryTarget ?: target).toWholeSecond(),
                     priority = true,
-                )
+                    missingEvent = missing[channelId],
+                ))
+            }
+            for ((id, event) in missing) {
+                if (id !in scheduling.priorities) {
+                    add(EpgQueryPlan(id, (now + settings.warmupHorizon).toWholeSecond(), missingEvent = event))
+                }
             }
         }
         val ordinaryPlans = selectEpgQueries(
             snapshot = snapshot,
             now = now,
             settings = settings,
-            excludedChannelIds = scheduling.excluded + scheduling.priorities.keys,
+            excludedChannelIds = scheduling.excluded + scheduling.priorities.keys + missing.keys,
             initialEpgCoverage = metadata.initialEpgCoverage(generation),
         )
         val selected = when {
@@ -410,14 +433,15 @@ internal class EpgWorker(
                 val requests = ArrayList<Deferred<Unit>>(plans.size)
                 plans.forEach { plan ->
                     val period = Any()
+                    val refresh = plan.missingEvent?.let { plan.channelId to it }
+                    val refreshUntil = refresh?.let { queryTime() + settings.channelCooldown }
                     synchronized(activityLock) {
                         // Record the attempt with its period: an earlier period's timer may expire
                         // during request spacing and must not clear an attempt it did not start.
                         coolingDown[plan.channelId] = period
+                        if (refresh != null && refreshUntil != null) currentRefreshUntil[refresh] = refreshUntil
                         if (plan.priority) {
-                            priorityAttempts[plan.channelId] = priorityAttempts[plan.channelId]
-                                ?.let { attempted -> maxOf(attempted, plan.target) }
-                                ?: plan.target
+                            priorityAttempts[plan.channelId] = plan.target
                         }
                     }
                     this@dispatchBatch.launch {
@@ -425,9 +449,10 @@ internal class EpgWorker(
                             delay(settings.channelCooldown)
                         } finally {
                             synchronized(activityLock) {
-                                if (coolingDown.remove(plan.channelId, period)) {
-                                    priorityAttempts -= plan.channelId
-                                }
+                                // A short repair must not extend a failed explicit request's retry time.
+                                coolingDown.remove(plan.channelId, period)
+                                if (plan.priority) priorityAttempts.remove(plan.channelId, plan.target)
+                                if (refresh != null) currentRefreshUntil.remove(refresh, refreshUntil)
                             }
                             wake.trySend(Unit)
                         }
@@ -597,7 +622,6 @@ private class EpgCoverageWaiter(
 
 private data class EpgSchedulingSnapshot(
     internal val excluded: Set<ChannelId>,
-    internal val priorityExcluded: Set<ChannelId>,
     internal val priorities: Map<ChannelId, Instant>,
     internal val priorityTurn: Boolean,
 )

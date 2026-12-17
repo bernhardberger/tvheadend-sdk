@@ -441,6 +441,7 @@ internal class ModuleBoundaryTest {
             "LiveFrontendState",
             "LiveFrontendDiagnostics",
             "LiveQueueDiagnostics",
+            "LiveTrackDiagnostics",
             "LiveSubscriptionDiagnostics",
             "LiveSubscriptionPriority",
             "LiveRetuneBudget",
@@ -541,8 +542,8 @@ internal class ModuleBoundaryTest {
         )
 
         assertPublicInfrastructure("sdk-android", expectedAndroid, unannotatedCount = expectedAndroid.size - 1)
-        // The codec classification and live priority are intentionally stable for sdk-media3 callers.
-        assertPublicInfrastructure("sdk-playback", expectedPlayback, unannotatedCount = 12)
+        // Codec classification, live priority and display diagnostics are stable for sdk-media3 callers.
+        assertPublicInfrastructure("sdk-playback", expectedPlayback, unannotatedCount = 13)
         assertPublicInfrastructure("sdk-testing", expectedTesting, unannotatedCount = 10)
         val fakeSessionSource = File(
             repositoryRoot,

@@ -192,6 +192,39 @@ public class LiveQueueDiagnostics internal constructor(
     override fun toString(): String = "LiveQueueDiagnostics(<redacted>)"
 }
 
+/**
+ * Broadcast descriptors for one advertised stream. These do not imply decoder support or selection.
+ * Invalid and absent fields are null.
+ */
+@ConsistentCopyVisibility
+public data class LiveTrackDiagnostics internal constructor(
+    /** Codec or service carrying the descriptors. */
+    public val type: SubscriptionStreamType,
+    /** DVB component tag, including zero. */
+    public val componentTag: Long?,
+    /** Subtitling descriptor type for DVB bitmap subtitles. */
+    public val subtitlingType: Long?,
+    /** Teletext descriptor type for extracted subtitles. */
+    public val teletextType: Long?,
+    /** Subtitle page for extracted text, or the initial page for a full teletext service. */
+    public val teletextPage: Long?,
+) {
+    override fun toString(): String = "LiveTrackDiagnostics(<redacted>)"
+}
+
+private fun SubscriptionStream.trackDiagnostics(): LiveTrackDiagnostics? {
+    val tag = componentTag?.takeIf { it in 0L..255L }
+    val dvb = subtitlingType?.takeIf { type == SubscriptionStreamType.DVB_SUBTITLE && it in 0L..255L }
+    val text = teletextType?.takeIf { type == SubscriptionStreamType.TEXT_SUBTITLE && it in 0L..31L }
+    val page = when (type) {
+        SubscriptionStreamType.TEXT_SUBTITLE -> teletextPage
+        SubscriptionStreamType.TELETEXT -> teletextInitialPage
+        else -> null
+    }?.takeIf { it in 100L..899L }
+    if (tag == null && dvb == null && text == null && page == null) return null
+    return LiveTrackDiagnostics(type, tag, dvb, text, page)
+}
+
 /** Immutable, app-safe diagnostics for the currently active live subscription. */
 public class LiveSubscriptionDiagnostics internal constructor(
     /** Display labels for the active subscription source. */
@@ -206,19 +239,23 @@ public class LiveSubscriptionDiagnostics internal constructor(
      * are reported separately in [queue].
      */
     public val clientDroppedPacketCount: Long = 0L,
+    /** Streams with broadcast descriptors, in the order advertised by the latest subscription start. */
+    public val tracks: List<LiveTrackDiagnostics> = emptyList(),
 ) {
     override fun equals(other: Any?): Boolean =
         other is LiveSubscriptionDiagnostics &&
             source == other.source &&
             frontend == other.frontend &&
             queue == other.queue &&
-            clientDroppedPacketCount == other.clientDroppedPacketCount
+            clientDroppedPacketCount == other.clientDroppedPacketCount &&
+            tracks == other.tracks
 
     override fun hashCode(): Int {
         var result = source?.hashCode() ?: 0
         result = 31 * result + (frontend?.hashCode() ?: 0)
         result = 31 * result + (queue?.hashCode() ?: 0)
         result = 31 * result + clientDroppedPacketCount.hashCode()
+        result = 31 * result + tracks.hashCode()
         return result
     }
 
@@ -231,12 +268,16 @@ public class LiveSubscriptionDiagnostics internal constructor(
             previous: LiveSubscriptionDiagnostics?,
             event: SubscriptionEvent,
         ): LiveSubscriptionDiagnostics? = when (event) {
-            is SubscriptionEvent.Started -> createOrNull(event.source, null, null, 0L)
+            is SubscriptionEvent.Started -> createOrNull(
+                event.source, null, null, 0L,
+                event.streams.orEmpty().mapNotNull { it.trackDiagnostics() }.toImmutableList(),
+            )
             is SubscriptionEvent.Signal -> createOrNull(
                 previous?.source,
                 event.toFrontendDiagnostics(),
                 previous?.queue,
                 previous?.clientDroppedPacketCount ?: 0L,
+                previous?.tracks.orEmpty(),
             )
             is SubscriptionEvent.Queue -> createOrNull(
                 previous?.source,
@@ -254,6 +295,7 @@ public class LiveSubscriptionDiagnostics internal constructor(
                     errorCount = event.errorCount,
                 ),
                 previous?.clientDroppedPacketCount ?: 0L,
+                previous?.tracks.orEmpty(),
             )
             is SubscriptionEvent.Dropped -> createOrNull(
                 previous?.source,
@@ -262,6 +304,7 @@ public class LiveSubscriptionDiagnostics internal constructor(
                 (previous?.clientDroppedPacketCount ?: 0L).let { current ->
                     if (Long.MAX_VALUE - current < event.count) Long.MAX_VALUE else current + event.count
                 },
+                previous?.tracks.orEmpty(),
             )
             is SubscriptionEvent.Stopped,
             is SubscriptionEvent.Terminated,
@@ -281,11 +324,12 @@ public class LiveSubscriptionDiagnostics internal constructor(
             frontend: LiveFrontendDiagnostics?,
             queue: LiveQueueDiagnostics?,
             clientDroppedPacketCount: Long,
+            tracks: List<LiveTrackDiagnostics>,
         ): LiveSubscriptionDiagnostics? =
-            if (source == null && frontend == null && queue == null && clientDroppedPacketCount == 0L) {
+            if (source == null && frontend == null && queue == null && clientDroppedPacketCount == 0L && tracks.isEmpty()) {
                 null
             } else {
-                LiveSubscriptionDiagnostics(source, frontend, queue, clientDroppedPacketCount)
+                LiveSubscriptionDiagnostics(source, frontend, queue, clientDroppedPacketCount, tracks)
             }
     }
 }
